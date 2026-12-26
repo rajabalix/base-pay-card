@@ -30,7 +30,16 @@
    ============================================================ */
 var CONFIG = {
   BUILDER_CODE: "bc_zfbo4ffp",
-  REOWN_PROJECT_ID: ""
+  REOWN_PROJECT_ID: "",
+  /* Claim Link contract (DEPLOY_GUIDE.md). Empty = "coming soon" mode.
+     Testnet: CLAIM_CHAIN_ID 84532 + testnet USDC below. Mainnet: 8453 + "". */
+  CLAIM_CONTRACT: "",
+  CLAIM_CHAIN_ID: 8453,
+  CLAIM_USDC: "",
+  /* Swap fee (optional): set bps (50 = 0.5%) + YOUR wallet to earn on swaps.
+     Both must be set; fee is shown to the user in the quote. */
+  SWAP_FEE_BPS: 0,
+  SWAP_FEE_RECEIVER: ""
 };
 </script>
 <style>
@@ -95,6 +104,31 @@ var CONFIG = {
   .step b{color:var(--ink); display:block; font-size:13px; margin-bottom:2px}
   .step .n{width:22px;height:22px;border-radius:50%;background:var(--blue);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:12px;margin-bottom:7px}
   .hidden{display:none !important}
+  .tabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:14px 0 18px;background:#fff;
+    border:1px solid var(--line);border-radius:16px;padding:6px;box-shadow:0 8px 24px rgba(10,11,60,.07);
+    position:sticky;top:10px;z-index:20}
+  .tabs button{background:transparent;border:0;color:var(--muted);padding:11px 4px;border-radius:11px;
+    font-size:14px;display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap}
+  .tabs button.active{background:var(--blue);color:#fff;box-shadow:0 6px 16px rgba(0,0,255,.30)}
+  .soon{font-size:9.5px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;
+    background:#ffd400;color:#111;border-radius:999px;padding:2px 7px;line-height:1.5}
+  .eyebrow{font-size:11.5px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:var(--blue);margin:0 2px 6px}
+  .tokenbtn{display:flex;align-items:center;gap:9px;background:#fbfbff;border:1.5px solid var(--line);
+    color:var(--ink);padding:11px 12px;text-align:left;width:100%}
+  .tokenbtn:hover{border-color:var(--blue)}
+  .tokenbtn .tsym{font-weight:850;font-size:16px}
+  .tokenbtn .tname{display:block;font-size:11.5px;color:var(--muted);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
+  .tokenbtn .chev{margin-left:auto;color:var(--muted);font-weight:900}
+  .picker{border:1.5px solid var(--blue);border-radius:14px;padding:12px;margin-top:12px;background:#fbfbff}
+  .picker .plist{max-height:320px;overflow:auto;margin-top:10px;display:grid;gap:6px}
+  .picker .pitem{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#fff;
+    border:1px solid var(--line);color:var(--ink);padding:10px 12px;border-radius:11px}
+  .picker .pitem:hover{border-color:var(--blue)}
+  .picker .pitem .psym{font-weight:850}
+  .picker .pitem .pname{display:block;font-size:12px;color:var(--muted);font-weight:600}
+  .picker .pitem .paddr{margin-left:auto;font-size:11px;color:var(--muted);font-family:ui-monospace,Menlo,Consolas,monospace}
+  select{width:100%;padding:12px 13px;font-size:16px;border:1.5px solid var(--line);border-radius:12px;background:#fbfbff;color:var(--ink);outline:none}
+  .swaparrow{text-align:center;font-size:20px;color:var(--blue);margin:10px 0 0;font-weight:900}
   .amountwrap{position:relative}
   .amountwrap .cur{position:absolute; right:13px; top:50%; transform:translateY(-50%); font-weight:800; color:var(--muted); font-size:13px}
   .amountwrap input{font-size:22px; font-weight:800; padding-right:70px}
@@ -200,8 +234,15 @@ var CONFIG = {
     <div><b>Base Pay Card</b><span>Get paid in USDC on Base — free</span></div>
   </header>
 
+  <nav class="tabs" id="moduleTabs" aria-label="App modules">
+    <button type="button" data-tab="card" class="active">💳 Pay Card</button>
+    <button type="button" data-tab="claim">🎁 Claim Link <span class="soon" id="claimSoonBadge">Soon</span></button>
+    <button type="button" data-tab="swap">🔁 Swap</button>
+  </nav>
+
   <!-- ============ CREATOR VIEW ============ -->
   <main id="creatorView">
+    <p class="eyebrow">💳 Pay Card</p>
     <h1>Your blue card.<br><span class="b">Anyone can pay you.</span></h1>
     <p class="sub">Make your card, share it on X or send the link. People scan the QR and USDC goes straight to your wallet. No sign-up, no fees from us, no bank.</p>
 
@@ -250,15 +291,11 @@ var CONFIG = {
       <p class="hint hidden" id="localHint">ℹ️ This is still local, so the card QR and payment link point to your own laptop. The wallet QR on the payment screen already works. Once the site is put online (free), links and wallet buttons will work for everyone — remake the card PNG then.</p>
     </section>
 
-    <div class="steps">
-      <div class="step"><div class="n">1</div><b>Make your card</b>Name, photo, wallet. 30 seconds.</div>
-      <div class="step"><div class="n">2</div><b>Share it</b>Post the card on X or send the link.</div>
-      <div class="step"><div class="n">3</div><b>Get USDC</b>They scan, they pay, it lands in your wallet.</div>
-    </div>
   </main>
 
   <!-- ============ PAYMENT VIEW ============ -->
   <main id="payView" class="hidden">
+    <p class="eyebrow">💳 Pay Card</p>
     <h1 id="payTitle">Pay with <span class="b">USDC</span></h1>
     <p class="sub" id="paySub">Check the name and address on the card, then pay. Money goes wallet to wallet on Base.</p>
 
@@ -313,13 +350,95 @@ var CONFIG = {
     </section>
   </main>
 
+
+  <!-- ============ CLAIM LINK VIEW ============ -->
+  <main id="claimView" class="hidden">
+    <p class="eyebrow">🎁 Claim Link <span class="soon" id="claimSoonBadge2">Coming soon</span></p>
+    <h1>Send USDC with a <span class="b">link.</span></h1>
+    <p class="sub">Load USDC into a link and send it to anyone. They open it and claim to any wallet — no address needed. Unclaimed money can come back to you.</p>
+    <section class="panel">
+      <div class="warn">⚠️ <b>A claim link is like cash.</b> Whoever opens it first can take the USDC. Send it privately, only to the person you mean to pay.</div>
+      <label for="cAmount">Amount to load</label>
+      <div class="amountwrap"><input id="cAmount" type="text" inputmode="decimal" placeholder="10"><span class="cur">USDC</span></div>
+      <label for="cExpiry">Link expires in</label>
+      <select id="cExpiry">
+        <option value="3600">1 hour</option>
+        <option value="86400" selected>24 hours</option>
+        <option value="604800">7 days</option>
+      </select>
+      <p class="hint">After expiry the money can be refunded to your wallet. You can also take it back yourself anytime before it is claimed.</p>
+      <div class="btns"><button class="primary wide" id="claimCreateBtn" type="button">Create claim link</button></div>
+      <div class="status" id="claimCreateStatus"></div>
+      <div id="claimLinkBox" class="hidden">
+        <label>Your claim link — send it privately</label>
+        <div class="addrbox" id="claimLinkText" style="word-break:break-all"></div>
+        <div class="btns"><button class="dark wide" id="claimCopyBtn" type="button">Copy claim link</button></div>
+      </div>
+    </section>
+    <section class="panel" id="claimRedeemPanel">
+      <h2 style="font-size:17px">Claim USDC</h2>
+      <p class="hint" id="claimRedeemHint">Opened a claim link? Connect your wallet and claim — the USDC goes straight to your wallet. You pay a tiny gas fee in ETH on Base.</p>
+      <div class="btns"><button class="primary wide" id="claimRedeemBtn" type="button">Claim to my wallet</button></div>
+      <div class="status" id="claimRedeemStatus"></div>
+    </section>
+    <section class="panel">
+      <h2 style="font-size:17px">Take your money back (refund)</h2>
+      <p class="hint">Paste your claim link (or its secret) and refund unclaimed USDC to the wallet that created it.</p>
+      <label for="cRefundInput">Claim link or secret</label>
+      <input id="cRefundInput" type="text" autocapitalize="none" spellcheck="false" placeholder="Paste claim link…">
+      <div class="btns"><button class="ghost wide" id="claimRefundBtn" type="button">Refund to sender wallet</button></div>
+      <div class="status" id="claimRefundStatus"></div>
+    </section>
+  </main>
+
+  <!-- ============ SWAP VIEW ============ -->
+  <main id="swapView" class="hidden">
+    <p class="eyebrow">🔁 Swap</p>
+    <h1>Swap on <span class="b">Base.</span></h1>
+    <p class="sub">Best price across Base DEXes via KyberSwap. Search <b id="swapTokenCount">2,700+</b> Base tokens — memes, wrapped ETH, USDC and more. Your money never sits with us — it swaps wallet to pool to wallet.</p>
+    <section class="panel">
+      <label>You pay</label>
+      <div class="row">
+        <button class="tokenbtn" id="sFromBtn" type="button"></button>
+        <input id="sFromAmount" type="text" inputmode="decimal" placeholder="0.00" aria-label="Amount you pay">
+      </div>
+      <div class="swaparrow">↓</div>
+      <label>You receive (estimated)</label>
+      <div class="row">
+        <button class="tokenbtn" id="sToBtn" type="button"></button>
+        <input id="sToAmount" type="text" readonly placeholder="—" aria-label="Estimated amount you receive">
+      </div>
+      <div class="picker hidden" id="tokenPicker">
+        <label for="sTokenSearch" id="tokenPickerTitle">Choose a token</label>
+        <input id="sTokenSearch" type="text" autocapitalize="none" spellcheck="false" placeholder="Search name, symbol or paste contract address…">
+        <p class="hint" id="sTokenStatus">Loading the Base token list…</p>
+        <div class="plist" id="sTokenList"></div>
+        <div class="btns"><button class="ghost wide" id="tokenPickerClose" type="button">Close</button></div>
+      </div>
+      <label for="sSlippage">Slippage tolerance</label>
+      <select id="sSlippage">
+        <option value="10">0.1%</option>
+        <option value="50" selected>0.5%</option>
+        <option value="100">1%</option>
+        <option value="300">3% (meme coins)</option>
+      </select>
+      <p class="hint" id="swapQuoteLine">Pick tokens, type an amount, then get a quote. Quotes go stale in seconds — get a fresh one right before swapping.</p>
+      <div class="warn">⚠️ Meme coins can crash to zero and fake copies with the same name exist. The token list comes from CoinGecko, but always check the contract address shown in the quote and the price impact before you swap. Not financial advice.</div>
+      <div class="btns">
+        <button class="ghost" id="swapQuoteBtn" type="button">Get quote</button>
+        <button class="primary" id="swapBtn" type="button">Swap</button>
+      </div>
+      <div class="status" id="swapStatus"></div>
+    </section>
+  </main>
+
   <section class="panel safety" id="safety">
     <h2>Is it safe?</h2>
     <p class="hint">Short answer: this page cannot touch your money by itself. Here is why, in plain words.</p>
     <ul>
       <li><b>Connecting a wallet only shares your address.</b> An address is like a bank account number — people can send money to it, nobody can take money out with it.</li>
       <li><b>Making a card needs no connection at all.</b> Just paste your address. If connecting feels scary, skip it — the card works the same.</li>
-      <li><b>Every payment must be approved inside your own wallet.</b> Your wallet shows the amount and the address and asks you first. This app has no contract, no server and no way to move money quietly.</li>
+      <li><b>Every payment must be approved inside your own wallet.</b> Your wallet shows the amount and the address and asks you first. The Pay Card has no contract and no server. The Claim Link module uses an open escrow contract only for money you load into a link — it can only pay the claimer or refund the sender, never anyone else.</li>
       <li><b>Paying by QR connects nothing.</b> Scanning the code only tells your wallet app who to pay and how much. You still check it and confirm it there.</li>
       <li class="no"><b>Never share your private key or seed phrase.</b> We never ask for them. Anyone who asks is trying to rob you.</li>
       <li><b>Check the full address before you pay,</b> and make sure the network is Base. A payment link can be made by anyone, so the address is the part that must be right.</li>
@@ -396,14 +515,62 @@ function appendBuilderSuffix(data, codes){
 function encodeUsdcTransferWithBuilder(to, units, codes){
   return appendBuilderSuffix(encodeUsdcTransfer(to, units), codes);
 }
+/* Short payment links (v3.1): ?a=<address as 27-char base64url>&n=name
+   &h=handle&m=amount&t=note — empty fields omitted. A 20-byte address is
+   42 chars as hex but 27 as base64url, and short keys save the rest, so a
+   typical link is ~30 chars shorter and its QR code is less dense.
+   OLD long links (?to=&name=&handle=&amount=&note=) still parse below. */
+var B64URL = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+function addressToB64url(a){
+  if(!isValidAddress(a)) return "";
+  var hex = a.trim().toLowerCase().replace(/^0x/, ""), bytes = [];
+  for(var i=0;i<40;i+=2) bytes.push(parseInt(hex.substr(i,2),16));
+  var out = "";
+  for(var j=0;j<bytes.length;j+=3){
+    var b0=bytes[j], b1=bytes[j+1], b2=bytes[j+2];
+    out += B64URL[b0>>2] + B64URL[((b0&3)<<4)|(b1===undefined?0:b1>>4)];
+    if(b1!==undefined) out += B64URL[((b1&15)<<2)|(b2===undefined?0:b2>>6)];
+    if(b2!==undefined) out += B64URL[b2&63];
+  }
+  return out; /* 20 bytes -> 27 chars, no padding */
+}
+function b64urlToAddress(v){
+  v = String(v || "").trim();
+  if(!/^[A-Za-z0-9_-]{27}$/.test(v)) return "";
+  var bytes = [], acc = 0, bits = 0;
+  for(var i=0;i<v.length;i++){
+    acc = (acc<<6) | B64URL.indexOf(v[i]); bits += 6;
+    if(bits >= 8){ bits -= 8; bytes.push((acc>>bits)&255); }
+  }
+  if(bytes.length !== 20) return "";
+  var hex = bytes.map(function(b){ return b.toString(16).padStart(2,"0"); }).join("");
+  var addr = "0x" + hex;
+  /* Canonical check: rejects non-canonical trailing bits / tampering. */
+  return addressToB64url(addr) === v ? addr : "";
+}
 function buildPaymentLink(base, p){
   var q = new URLSearchParams();
-  q.set("to", (p.to || "").trim());
-  if(p.name && p.name.trim()) q.set("name", p.name.trim());
-  if(p.handle && p.handle.trim()) q.set("handle", p.handle.trim());
-  if(p.amount && String(p.amount).trim()) q.set("amount", String(p.amount).trim());
-  if(p.note && p.note.trim()) q.set("note", p.note.trim());
+  var to = (p.to || "").trim();
+  q.set("a", isValidAddress(to) ? addressToB64url(to) : to);
+  if(p.name && p.name.trim()) q.set("n", p.name.trim());
+  if(p.handle && p.handle.trim()) q.set("h", p.handle.trim());
+  if(p.amount && String(p.amount).trim()) q.set("m", String(p.amount).trim());
+  if(p.note && p.note.trim()) q.set("t", p.note.trim());
   return base.split("?")[0].split("#")[0] + "?" + q.toString();
+}
+/* Parse a payment link, new short keys or old long keys. */
+function parsePaymentParams(search){
+  var q = new URLSearchParams(search || "");
+  var isPay = q.has("a") || q.has("to");
+  var to = q.has("a") ? b64urlToAddress(q.get("a")) : (q.get("to") || "").trim();
+  return {
+    isPay: isPay,
+    to: to,
+    name: (q.get("n") != null ? q.get("n") : q.get("name") || "").slice(0,32),
+    handle: (q.get("h") != null ? q.get("h") : q.get("handle") || "").slice(0,40),
+    amount: (q.get("m") != null ? q.get("m") : q.get("amount") || "").trim(),
+    note: (q.get("t") != null ? q.get("t") : q.get("note") || "").slice(0,60)
+  };
 }
 /* EIP-681 payment URI a wallet app can scan directly. This is NOT a link to this
    website: it tells the wallet "call transfer(receiver, amount) on native USDC,
@@ -451,6 +618,143 @@ function initials(name){
   if(!w.length) return "B";
   return (w[0][0] + (w[1] ? w[1][0] : "")).toUpperCase();
 }
+/* ===== v3 core: amounts, keccak, claim links, swap ===== */
+function parseAmountUnits(s, decimals){
+  if(typeof s !== "string") return null;
+  s = s.trim().replace(/^\$/, "").replace(/,/g, "");
+  var re = new RegExp("^\\d+(\\.\\d{1," + decimals + "})?$");
+  if(!re.test(s)) return null;
+  var parts = s.split("."), whole = parts[0].replace(/^0+(?=\d)/, "");
+  var frac = ((parts[1] || "") + "0".repeat(decimals)).slice(0, decimals);
+  var units = BigInt(whole) * (10n ** BigInt(decimals)) + BigInt(frac || "0");
+  return units > 0n ? units : null;
+}
+function formatUnits(units, decimals){
+  var v = BigInt(units), base = 10n ** BigInt(decimals);
+  var whole = v / base, frac = (v % base).toString().padStart(decimals, "0").replace(/0+$/, "");
+  return whole.toString() + (frac ? "." + frac.slice(0, 6) : "");
+}
+/* Keccak-256 (original Keccak padding, as Ethereum uses) — pure JS, BigInt lanes. */
+function keccak256Hex(hexInput){
+  var RC=[0x0000000000000001n,0x0000000000008082n,0x800000000000808an,0x8000000080008000n,0x000000000000808bn,0x0000000080000001n,0x8000000080008081n,0x8000000000008009n,0x000000000000008an,0x0000000000000088n,0x0000000080008009n,0x000000008000000an,0x000000008000808bn,0x800000000000008bn,0x8000000000008089n,0x8000000000008003n,0x8000000000008002n,0x8000000000000080n,0x000000000000800an,0x800000008000000an,0x8000000080008081n,0x8000000000008080n,0x0000000080000001n,0x8000000080008008n];
+  var R=[[0,36,3,41,18],[1,44,10,45,2],[62,6,43,15,61],[28,55,25,21,56],[27,20,39,8,14]];
+  var M=(1n<<64n)-1n;
+  function rol(x,n){ return n===0n?x:(((x<<n)|(x>>(64n-n)))&M); }
+  var bytes=[]; var h=String(hexInput||"").replace(/^0x/,"");
+  for(var i=0;i+1<h.length;i+=2) bytes.push(parseInt(h.substr(i,2),16));
+  var rate=136; bytes.push(0x01);
+  while(bytes.length%rate!==rate-1) bytes.push(0);
+  bytes.push(0x80);
+  var st=new Array(25).fill(0n);
+  for(var off=0;off<bytes.length;off+=rate){
+    for(var j=0;j<rate;j++){ st[(j/8)|0] ^= BigInt(bytes[off+j]) << BigInt(8*(j%8)); }
+    for(var round=0;round<24;round++){
+      var C=[],D=[];
+      for(var x=0;x<5;x++) C[x]=st[x]^st[x+5]^st[x+10]^st[x+15]^st[x+20];
+      for(var x2=0;x2<5;x2++) D[x2]=C[(x2+4)%5]^rol(C[(x2+1)%5],1n);
+      for(var x3=0;x3<5;x3++) for(var y=0;y<5;y++) st[x3+5*y]^=D[x3];
+      var B=new Array(25).fill(0n);
+      for(var x4=0;x4<5;x4++) for(var y2=0;y2<5;y2++)
+        B[y2+5*((2*x4+3*y2)%5)]=rol(st[x4+5*y2],BigInt(R[x4][y2]));
+      for(var x5=0;x5<5;x5++) for(var y3=0;y3<5;y3++)
+        st[x5+5*y3]=B[x5+5*y3]^((~B[((x5+1)%5)+5*y3])&B[((x5+2)%5)+5*y3])&M;
+      st[0]^=RC[round];
+    }
+  }
+  var out="";
+  for(var k=0;k<32;k++) out+=Number((st[(k/8)|0]>>BigInt(8*(k%8)))&0xffn).toString(16).padStart(2,"0");
+  return "0x"+out;
+}
+function claimLinkId(secretHex){ return keccak256Hex(secretHex); }
+function buildClaimLink(base, secretHex){
+  return base.split("?")[0].split("#")[0] + "#claim=" + secretHex.replace(/^0x/,"");
+}
+function parseClaimSecret(text){
+  var m = String(text || "").match(/(?:#claim=0x|#claim=|^0x|^)([0-9a-fA-F]{64})\b/);
+  return m ? "0x" + m[1].toLowerCase() : null;
+}
+function pad32(hex){ return hex.replace(/^0x/,"").padStart(64,"0"); }
+function encodeApprove(spender, units){
+  return "0x095ea7b3" + pad32(spender.toLowerCase()) + pad32(units.toString(16));
+}
+function encodeCreateLink(linkId, units, expiry){
+  return "0x0aeb9795" + pad32(linkId) + pad32(units.toString(16)) + pad32(BigInt(expiry).toString(16));
+}
+function encodeClaim(secret){ return "0xbd66528a" + pad32(secret); }
+function encodeRefund(linkId){ return "0x7249fbb6" + pad32(linkId); }
+
+/* Swap tokens on Base mainnet — addresses verified onchain (symbol/decimals)
+   2026-12-25. ETH uses KyberSwap's native-token placeholder. */
+var NATIVE_ETH = "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE";
+var SWAP_TOKENS = [ /* popular defaults, always first */
+  { symbol:"ETH",   name:"Ether (native)", address:NATIVE_ETH, decimals:18 },
+  { symbol:"USDC",  name:"USD Coin", address:USDC_BASE, decimals:6 },
+  { symbol:"WETH",  name:"Wrapped Ether", address:"0x4200000000000000000000000000000000000006", decimals:18 },
+  { symbol:"cbBTC", name:"Coinbase Wrapped BTC", address:"0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf", decimals:8 },
+  { symbol:"DEGEN", name:"Degen", address:"0x4ed4E862860beD51a9570b96d89aF5E1B0Efefed", decimals:18 },
+  { symbol:"BRETT", name:"Brett", address:"0x532f27101965dd16442E59d40670FaF5eBB142E4", decimals:18 },
+  { symbol:"TOSHI", name:"Toshi", address:"0xAC1Bd2486aAf3B5C0fc3Fd868558b082a531B2B4", decimals:18 }
+];
+/* Full Base token list from CoinGecko (2,748 tokens checked 2026-12-26),
+   fetched client-side and cached. Popular tokens stay pinned first and
+   their verified addresses win over any list duplicate. */
+var TOKEN_LIST_URL = "https://tokens.coingecko.com/base/all.json";
+function normalizeTokenList(json){
+  var out = [], seen = {};
+  SWAP_TOKENS.forEach(function(t){ seen[t.address.toLowerCase()] = 1; out.push(t); });
+  var list = json && Array.isArray(json.tokens) ? json.tokens : [];
+  list.forEach(function(t){
+    if(!t || t.chainId !== BASE_CHAIN_ID || !isValidAddress(t.address || "")) return;
+    var key = t.address.toLowerCase();
+    if(seen[key]) return;
+    var dec = Number(t.decimals);
+    if(!(dec >= 0 && dec <= 36) || !t.symbol) return;
+    seen[key] = 1;
+    out.push({ symbol:String(t.symbol).slice(0,20), name:String(t.name || t.symbol).slice(0,60),
+               address:t.address, decimals:dec });
+  });
+  return out;
+}
+function filterTokens(tokens, query, limit){
+  limit = limit || 50;
+  var q = String(query || "").trim().toLowerCase();
+  if(!q) return tokens.slice(0, limit);
+  var exact = [], prefix = [], nameHit = [], addrHit = [];
+  tokens.forEach(function(t){
+    var sym = t.symbol.toLowerCase(), nm = (t.name || "").toLowerCase(), ad = t.address.toLowerCase();
+    if(sym === q) exact.push(t);
+    else if(sym.indexOf(q) === 0) prefix.push(t);
+    else if(nm.indexOf(q) >= 0 || sym.indexOf(q) >= 0) nameHit.push(t);
+    else if(ad.indexOf(q) >= 0) addrHit.push(t);
+  });
+  return exact.concat(prefix, nameHit, addrHit).slice(0, limit);
+}
+function swapToken(symbol){
+  for(var i=0;i<SWAP_TOKENS.length;i++) if(SWAP_TOKENS[i].symbol===symbol) return SWAP_TOKENS[i];
+  return null;
+}
+function kyberRouteUrl(tokenIn, tokenOut, amountIn, feeBps, feeReceiver){
+  var u = "https://aggregator-api.kyberswap.com/base/api/v1/routes?tokenIn=" +
+    encodeURIComponent(tokenIn) + "&tokenOut=" + encodeURIComponent(tokenOut) +
+    "&amountIn=" + encodeURIComponent(amountIn);
+  if(feeBps > 0 && isRealAddress(feeReceiver))
+    u += "&feeAmount=" + feeBps + "&isInBps=true&chargeFeeBy=currency_out&feeReceiver=" + encodeURIComponent(feeReceiver);
+  return u;
+}
+function parseKyberQuote(json){
+  if(!json || json.code !== 0 || !json.data || !json.data.routeSummary) return null;
+  var r = json.data.routeSummary;
+  if(!r.amountOut || !json.data.routerAddress) return null;
+  return { amountOut:r.amountOut, amountOutUsd:r.amountOutUsd || null,
+           amountInUsd:r.amountInUsd || null, gasUsd:r.gasUsd || null,
+           routerAddress:json.data.routerAddress, routeSummary:r };
+}
+function priceImpactPct(amountInUsd, amountOutUsd){
+  var a=parseFloat(amountInUsd), b=parseFloat(amountOutUsd);
+  if(!(a>0) || !(b>=0)) return null;
+  return Math.max(0,(a-b)/a*100);
+}
+
 </script>
 
 <script>
@@ -3042,21 +3346,360 @@ var qrcode = function() {
     return { refreshLinks: refreshLinks, buttons: buttons };
   }
 
+  /* ================= v3 MODULES: tabs, claim link, swap ================= */
+  var PAY_MODE = parsePaymentParams(location.search).isPay;
+  function showTab(name){
+    ["card","claim","swap"].forEach(function(t){
+      var btn = document.querySelector('#moduleTabs [data-tab="'+t+'"]');
+      if(btn) btn.classList.toggle("active", t===name);
+    });
+    $("claimView").classList.toggle("hidden", name!=="claim");
+    $("swapView").classList.toggle("hidden", name!=="swap");
+    if(name==="swap" && typeof loadSwapTokens === "function") loadSwapTokens();
+    if(name==="card"){
+      $("creatorView").classList.toggle("hidden", PAY_MODE);
+      $("payView").classList.toggle("hidden", !PAY_MODE);
+    } else {
+      $("creatorView").classList.add("hidden");
+      $("payView").classList.add("hidden");
+    }
+  }
+  document.querySelectorAll("#moduleTabs [data-tab]").forEach(function(btn){
+    btn.addEventListener("click", function(){ showTab(btn.getAttribute("data-tab")); });
+  });
+
+  async function connectInjected(statusEl){
+    var ps = injectedProviders();
+    if(!ps.length){
+      show(statusEl,"err","No wallet found in this browser. Open this page inside your wallet app's browser (MetaMask, Coinbase Wallet, Rabby…), or install a wallet extension, then try again.");
+      return null;
+    }
+    var eth = ps[0];
+    var accounts = await eth.request({ method:"eth_requestAccounts" });
+    if(!accounts || !accounts[0]) throw { message:"No wallet account was selected." };
+    return { eth:eth, account:accounts[0] };
+  }
+  async function ensureChain(eth, chainId){
+    if(chainId === BASE_CHAIN_ID) return ensureBase(eth);
+    var chain = await eth.request({ method:"eth_chainId" });
+    var n = typeof chain === "number" ? chain : parseInt(chain,16);
+    if(n === chainId) return;
+    var hex = "0x" + chainId.toString(16);
+    try{ await eth.request({ method:"wallet_switchEthereumChain", params:[{ chainId:hex }] }); }
+    catch(e){
+      if(e && (e.code===4902 || /unrecognized|not.*added/i.test(String(e.message||"")))){
+        await eth.request({ method:"wallet_addEthereumChain", params:[{
+          chainId:hex, chainName:"Base Sepolia",
+          nativeCurrency:{name:"Ether",symbol:"ETH",decimals:18},
+          rpcUrls:["https://sepolia.base.org"], blockExplorerUrls:["https://sepolia.basescan.org"]
+        }]});
+      } else throw e;
+    }
+  }
+  function claimConfig(){
+    return {
+      contract:(CONFIG.CLAIM_CONTRACT||"").trim(),
+      chainId: CONFIG.CLAIM_CHAIN_ID || BASE_CHAIN_ID,
+      usdc: isRealAddress(CONFIG.CLAIM_USDC||"") ? CONFIG.CLAIM_USDC.trim() : USDC_BASE
+    };
+  }
+  if(isRealAddress(claimConfig().contract)){
+    ["claimSoonBadge","claimSoonBadge2"].forEach(function(id){ var b=$(id); if(b) b.classList.add("hidden"); });
+  }
+  function claimNotReady(statusEl){
+    show(statusEl,"info","🎁 <b>Claim Link is coming soon.</b> The escrow contract is built and tested, but the owner still has to deploy it (testnet first — see DEPLOY_GUIDE.md) and paste its address into CONFIG.CLAIM_CONTRACT. Until then no money can be loaded, so nothing is at risk. The Pay Card and Swap tabs already work.");
+  }
+  var createdClaimLink = "";
+  $("claimCreateBtn").addEventListener("click", async function(){
+    var st = $("claimCreateStatus"), btn = this, cfg = claimConfig();
+    if(!isRealAddress(cfg.contract)){ claimNotReady(st); return; }
+    var units = parseUsdcAmount($("cAmount").value);
+    if(!units){ show(st,"err","Type a real USDC amount first, like 10 or 2.50."); $("cAmount").focus(); return; }
+    btn.disabled = true;
+    try{
+      show(st,"info","Connecting your wallet…");
+      var conn = await connectInjected(st); if(!conn){ btn.disabled=false; return; }
+      await ensureChain(conn.eth, cfg.chainId);
+      var secretBytes = new Uint8Array(32);
+      crypto.getRandomValues(secretBytes);
+      var secret = "0x" + Array.from(secretBytes).map(function(b){return b.toString(16).padStart(2,"0");}).join("");
+      var linkId = claimLinkId(secret);
+      var expiry = Math.floor(Date.now()/1000) + parseInt($("cExpiry").value,10);
+      show(st,"info","Step 1 of 2: approve USDC in your wallet…");
+      var approveTx = await conn.eth.request({ method:"eth_sendTransaction", params:[{
+        from:conn.account, to:cfg.usdc, value:"0x0",
+        data: appendBuilderSuffix(encodeApprove(cfg.contract, units), CONFIG.BUILDER_CODE)
+      }]});
+      show(st,"info","Approval sent, waiting to confirm…");
+      await waitReceipt(conn.eth, approveTx);
+      show(st,"info","Step 2 of 2: confirm creating the claim link in your wallet…");
+      var tx = await conn.eth.request({ method:"eth_sendTransaction", params:[{
+        from:conn.account, to:cfg.contract, value:"0x0",
+        data: appendBuilderSuffix(encodeCreateLink(linkId, units, expiry), CONFIG.BUILDER_CODE)
+      }]});
+      show(st,"info","Creating your link, waiting to confirm…");
+      await waitReceipt(conn.eth, tx);
+      createdClaimLink = buildClaimLink(location.href, secret);
+      $("claimLinkText").textContent = createdClaimLink;
+      $("claimLinkBox").classList.remove("hidden");
+      show(st,"ok","✅ Claim link created with <b>" + esc($("cAmount").value.trim()) + " USDC</b>. Send it privately — whoever opens it first can claim. Keep a copy: if you lose the link before expiry, refund needs the secret inside it.");
+    }catch(e){ show(st,"err","❌ " + esc(plainError(e))); }
+    btn.disabled = false;
+  });
+  $("claimCopyBtn").addEventListener("click", async function(){
+    var st = $("claimCreateStatus");
+    if(!createdClaimLink){ show(st,"err","Create a claim link first, then copy it."); return; }
+    var ok = await copyText(createdClaimLink);
+    show(st, ok?"ok":"err", ok ? "✅ Claim link copied. Send it privately to the person you are paying — treat it like cash."
+                               : "Copy failed — press and hold the link above to copy it by hand.");
+  });
+  async function waitReceipt(eth, txHash){
+    for(var i=0;i<40;i++){
+      await new Promise(function(r){ setTimeout(r,3000); });
+      var receipt = null;
+      try{ receipt = await eth.request({ method:"eth_getTransactionReceipt", params:[txHash] }); }catch(e){}
+      if(receipt){
+        if(receipt.status === "0x1") return receipt;
+        throw { message:"Transaction failed onchain. No USDC moved." };
+      }
+    }
+    throw { message:"Still confirming — check your wallet activity before trying again, so you do not pay twice." };
+  }
+  var claimSecretFromUrl = parseClaimSecret(location.hash);
+  if(claimSecretFromUrl){
+    showTab("claim");
+    $("claimRedeemHint").innerHTML = "🎁 <b>You opened a claim link.</b> Connect your wallet and claim — the USDC goes straight to your wallet. Only claim links from people you trust, and never share your private key or seed phrase.";
+  }
+  $("claimRedeemBtn").addEventListener("click", async function(){
+    var st = $("claimRedeemStatus"), btn = this, cfg = claimConfig();
+    if(!isRealAddress(cfg.contract)){ claimNotReady(st); return; }
+    if(!claimSecretFromUrl){ show(st,"err","This page was not opened from a claim link, so there is nothing to claim here. Open the full claim link someone sent you (it ends with #claim=…)."); return; }
+    btn.disabled = true;
+    try{
+      show(st,"info","Connecting your wallet…");
+      var conn = await connectInjected(st); if(!conn){ btn.disabled=false; return; }
+      await ensureChain(conn.eth, cfg.chainId);
+      show(st,"info","Confirm the claim in your wallet. You pay a tiny gas fee; the USDC comes to " + esc(shortAddress(conn.account)) + ".");
+      var tx = await conn.eth.request({ method:"eth_sendTransaction", params:[{
+        from:conn.account, to:cfg.contract, value:"0x0",
+        data: appendBuilderSuffix(encodeClaim(claimSecretFromUrl), CONFIG.BUILDER_CODE)
+      }]});
+      show(st,"info","Claim sent, waiting to confirm…");
+      await waitReceipt(conn.eth, tx);
+      show(st,"ok","✅ Claimed! The USDC is in your wallet. This link is now used up.");
+    }catch(e){ show(st,"err","❌ " + esc(plainError(e)) + " If it says already settled or expired, the link was already claimed or refunded."); }
+    btn.disabled = false;
+  });
+  $("claimRefundBtn").addEventListener("click", async function(){
+    var st = $("claimRefundStatus"), btn = this, cfg = claimConfig();
+    if(!isRealAddress(cfg.contract)){ claimNotReady(st); return; }
+    var secret = parseClaimSecret($("cRefundInput").value.trim());
+    if(!secret){ show(st,"err","Paste the full claim link (ending with #claim=…) or its 64-character secret first."); return; }
+    btn.disabled = true;
+    try{
+      show(st,"info","Connecting your wallet… refund goes to the wallet that created the link.");
+      var conn = await connectInjected(st); if(!conn){ btn.disabled=false; return; }
+      await ensureChain(conn.eth, cfg.chainId);
+      var tx = await conn.eth.request({ method:"eth_sendTransaction", params:[{
+        from:conn.account, to:cfg.contract, value:"0x0",
+        data: appendBuilderSuffix(encodeRefund(claimLinkId(secret)), CONFIG.BUILDER_CODE)
+      }]});
+      show(st,"info","Refund sent, waiting to confirm…");
+      await waitReceipt(conn.eth, tx);
+      show(st,"ok","✅ Refunded to the sender wallet. The link is now used up.");
+    }catch(e){ show(st,"err","❌ " + esc(plainError(e))); }
+    btn.disabled = false;
+  });
+
+  /* ---- Swap (KyberSwap aggregator, no own liquidity) ---- */
+  var lastQuote = null;
+  var allTokens = SWAP_TOKENS.slice();
+  var swapFrom = swapToken("USDC"), swapTo = swapToken("ETH");
+  var pickerSide = null, tokensLoadStarted = false;
+  function tokenBtnHtml(t){
+    return '<span><span class="tsym">' + esc(t.symbol) + '</span>' +
+      '<span class="tname">' + esc(t.name || t.symbol) + '</span></span><span class="chev">▾</span>';
+  }
+  function renderSwapButtons(){
+    $("sFromBtn").innerHTML = tokenBtnHtml(swapFrom);
+    $("sToBtn").innerHTML = tokenBtnHtml(swapTo);
+  }
+  renderSwapButtons();
+  function renderTokenResults(){
+    var q = $("sTokenSearch").value;
+    var hits = filterTokens(allTokens, q, 50);
+    $("sTokenList").innerHTML = hits.length ? hits.map(function(t){
+      return '<button type="button" class="pitem" data-addr="' + esc(t.address) + '">' +
+        '<span><span class="psym">' + esc(t.symbol) + '</span>' +
+        '<span class="pname">' + esc(t.name || t.symbol) + '</span></span>' +
+        '<span class="paddr">' + esc(shortAddress(t.address)) + '</span></button>';
+    }).join("") : '<p class="hint">No token found for that search. Check the spelling, or paste the full contract address. If it is not in the CoinGecko Base list, this app will not swap it — that protects you from fake copies.</p>';
+  }
+  function openPicker(side){
+    pickerSide = side;
+    $("tokenPicker").classList.remove("hidden");
+    $("tokenPickerTitle").textContent = side === "from" ? "You pay — choose a token" : "You receive — choose a token";
+    $("sTokenSearch").value = "";
+    renderTokenResults();
+    loadSwapTokens();
+    $("sTokenSearch").focus();
+  }
+  $("sFromBtn").addEventListener("click", function(){ openPicker("from"); });
+  $("sToBtn").addEventListener("click", function(){ openPicker("to"); });
+  $("tokenPickerClose").addEventListener("click", function(){
+    $("tokenPicker").classList.add("hidden");
+    show($("swapStatus"),"info","Token picker closed. Tap a token button above to change it, then get a quote.");
+  });
+  $("sTokenSearch").addEventListener("input", renderTokenResults);
+  $("sTokenList").addEventListener("click", function(ev){
+    var btn = ev.target.closest ? ev.target.closest("[data-addr]") : null;
+    if(!btn) return;
+    var addr = btn.getAttribute("data-addr").toLowerCase(), picked = null;
+    allTokens.forEach(function(t){ if(t.address.toLowerCase() === addr) picked = t; });
+    if(!picked) return;
+    if(pickerSide === "from") swapFrom = picked; else swapTo = picked;
+    renderSwapButtons();
+    $("tokenPicker").classList.add("hidden");
+    $("sToAmount").value = ""; lastQuote = null;
+    show($("swapStatus"),"ok","✅ " + esc(picked.symbol) + " selected (" + esc(picked.name || picked.symbol) +
+      ", contract " + esc(picked.address) + "). Type an amount and get a fresh quote.");
+  });
+  async function loadSwapTokens(){
+    if(tokensLoadStarted) return;
+    tokensLoadStarted = true;
+    var CACHE_KEY = "basePayCardTokensV1", DAY = 24*60*60*1000;
+    try{
+      var cached = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
+      if(cached && cached.ts && Date.now() - cached.ts < DAY && Array.isArray(cached.tokens) && cached.tokens.length > 100){
+        allTokens = normalizeTokenList({ tokens: cached.tokens });
+        $("swapTokenCount").textContent = allTokens.length.toLocaleString();
+        $("sTokenStatus").textContent = allTokens.length.toLocaleString() + " Base tokens ready (CoinGecko list, cached). Popular tokens are first — search any name, symbol or contract address.";
+        if(pickerSide) renderTokenResults();
+        return;
+      }
+    }catch(e){}
+    try{
+      $("sTokenStatus").textContent = "Loading the full Base token list from CoinGecko…";
+      var res = await fetch(TOKEN_LIST_URL);
+      if(!res.ok) throw new Error("list fetch failed");
+      var json = await res.json();
+      allTokens = normalizeTokenList(json);
+      if(allTokens.length < 100) throw new Error("list too small");
+      $("swapTokenCount").textContent = allTokens.length.toLocaleString();
+      $("sTokenStatus").textContent = allTokens.length.toLocaleString() + " Base tokens ready (CoinGecko list). Popular tokens are first — search any name, symbol or contract address.";
+      try{ localStorage.setItem(CACHE_KEY, JSON.stringify({ ts:Date.now(), tokens:allTokens })); }catch(e){}
+    }catch(e){
+      allTokens = SWAP_TOKENS.slice();
+      $("swapTokenCount").textContent = String(allTokens.length);
+      $("sTokenStatus").textContent = "⚠️ The full token list could not load (network or CoinGecko down), so only the popular tokens are available right now: ETH, USDC, WETH, cbBTC, DEGEN, BRETT, TOSHI. Reopen the Swap tab later to retry.";
+      tokensLoadStarted = false; /* allow retry next time the tab opens */
+    }
+    if(pickerSide) renderTokenResults();
+  }
+  function swapFeeNote(){
+    return (CONFIG.SWAP_FEE_BPS > 0 && isRealAddress(CONFIG.SWAP_FEE_RECEIVER||""))
+      ? " Includes a " + (CONFIG.SWAP_FEE_BPS/100) + "% app fee." : " No app fee.";
+  }
+  async function fetchQuote(){
+    var from = swapFrom, to = swapTo;
+    var units = parseAmountUnits($("sFromAmount").value, from.decimals);
+    if(from.address.toLowerCase() === to.address.toLowerCase()) throw { message:"Pick two different tokens." };
+    if(!units) throw { message:"Type a real amount first, like 10 or 0.05." };
+    var url = kyberRouteUrl(from.address, to.address, units.toString(),
+                            CONFIG.SWAP_FEE_BPS||0, CONFIG.SWAP_FEE_RECEIVER||"");
+    var res = await fetch(url, { headers:{ "x-client-id":"base-pay-card" } });
+    var json = await res.json().catch(function(){ return null; });
+    var q = parseKyberQuote(json);
+    if(!q) throw { message:"No route found for this pair/amount right now. Try a bigger amount or another pair." };
+    q.from = from; q.to = to; q.amountIn = units; q.fetchedAt = Date.now();
+    return q;
+  }
+  function showQuote(q){
+    $("sToAmount").value = formatUnits(q.amountOut, q.to.decimals);
+    var impact = priceImpactPct(q.amountInUsd, q.amountOutUsd);
+    $("swapQuoteLine").textContent =
+      "Quote: " + formatUnits(q.amountIn, q.from.decimals) + " " + q.from.symbol + " → ≈ " +
+      formatUnits(q.amountOut, q.to.decimals) + " " + q.to.symbol +
+      (q.amountOutUsd ? " (~$" + Number(q.amountOutUsd).toFixed(2) + ")" : "") +
+      (impact != null ? " • price impact ≈ " + impact.toFixed(2) + "%" : "") +
+      (q.gasUsd ? " • gas ≈ $" + Number(q.gasUsd).toFixed(3) : "") + "." + swapFeeNote() +
+      " " + q.to.symbol + " contract: " + q.to.address +
+      (q.from.address !== NATIVE_ETH ? " • " + q.from.symbol + " contract: " + q.from.address : "");
+  }
+  $("swapQuoteBtn").addEventListener("click", async function(){
+    var st = $("swapStatus"), btn = this; btn.disabled = true;
+    try{
+      show(st,"info","Getting the best quote across Base DEXes…");
+      lastQuote = await fetchQuote(); showQuote(lastQuote);
+      show(st,"ok","✅ Quote ready. It goes stale in seconds — tap Swap soon, or get a fresh quote.");
+    }catch(e){ show(st,"err","❌ " + esc(plainError(e))); }
+    btn.disabled = false;
+  });
+  $("swapBtn").addEventListener("click", async function(){
+    var st = $("swapStatus"), btn = this; btn.disabled = true;
+    try{
+      show(st,"info","Connecting your wallet…");
+      var conn = await connectInjected(st); if(!conn){ btn.disabled=false; return; }
+      await ensureBase(conn.eth);
+      show(st,"info","Getting a fresh quote…");
+      var q = await fetchQuote(); lastQuote = q; showQuote(q);
+      var impact = priceImpactPct(q.amountInUsd, q.amountOutUsd);
+      if(impact != null && impact > 10)
+        show(st,"err","⚠️ Price impact is about " + impact.toFixed(1) + "% — you would lose a lot on this swap. It will still go through if you confirm in your wallet, but a smaller amount is safer.");
+      if(q.from.address !== NATIVE_ETH){
+        var allowanceData = "0xdd62ed3e" + pad32(conn.account.toLowerCase()) + pad32(q.routerAddress.toLowerCase());
+        var allowanceHex = await conn.eth.request({ method:"eth_call", params:[{ to:q.from.address, data:allowanceData }, "latest"] });
+        if(BigInt(allowanceHex) < q.amountIn){
+          show(st,"info","Step 1 of 2: approve " + q.from.symbol + " in your wallet (only the swap amount)…");
+          var approveTx = await conn.eth.request({ method:"eth_sendTransaction", params:[{
+            from:conn.account, to:q.from.address, value:"0x0",
+            data: appendBuilderSuffix(encodeApprove(q.routerAddress, q.amountIn), CONFIG.BUILDER_CODE)
+          }]});
+          await waitReceipt(conn.eth, approveTx);
+        }
+      }
+      show(st,"info","Building the swap transaction…");
+      var buildRes = await fetch("https://aggregator-api.kyberswap.com/base/api/v1/route/build", {
+        method:"POST",
+        headers:{ "Content-Type":"application/json", "x-client-id":"base-pay-card" },
+        body: JSON.stringify({ routeSummary:q.routeSummary, sender:conn.account,
+          recipient:conn.account, slippageTolerance:parseInt($("sSlippage").value,10) })
+      });
+      var buildJson = await buildRes.json().catch(function(){ return null; });
+      var built = buildJson && buildJson.data;
+      if(!built || !built.data) throw { message:"Could not build the swap — the quote may have gone stale. Get a fresh quote and try again." };
+      /* Builder Code suffix appended to Kyber router calldata (ERC-8021):
+         contracts ignore extra bytes after the function arguments, and other
+         Base apps using KyberSwap do exactly this for attribution. */
+      show(st,"info","Confirm the swap in your wallet. Check the amounts there before approving.");
+      var tx = await conn.eth.request({ method:"eth_sendTransaction", params:[{
+        from:conn.account, to:built.routerAddress || q.routerAddress,
+        value: q.from.address === NATIVE_ETH ? "0x" + q.amountIn.toString(16) : "0x0",
+        data: appendBuilderSuffix(built.data, CONFIG.BUILDER_CODE)
+      }]});
+      show(st,"info","Swap sent, waiting to confirm…");
+      await waitReceipt(conn.eth, tx);
+      show(st,"ok","✅ Swap done! ≈ " + formatUnits(q.amountOut, q.to.decimals) + " " + q.to.symbol + " should be in your wallet.");
+    }catch(e){ show(st,"err","❌ " + esc(plainError(e))); }
+    btn.disabled = false;
+  });
+
   var params = new URLSearchParams(location.search);
   var pageBase = location.origin === "null" || location.protocol === "file:"
     ? location.href.split("?")[0] : location.origin + location.pathname;
 
   /* ================= PAYMENT VIEW ================= */
-  if(params.has("to")){
+  var payParams = parsePaymentParams(location.search);
+  if(payParams.isPay){
     $("creatorView").classList.add("hidden");
     $("payView").classList.remove("hidden");
     $("makeOwnBtn").href = pageBase;
 
-    var to = (params.get("to") || "").trim();
-    var name = (params.get("name") || "").slice(0,32);
-    var handle = (params.get("handle") || "").slice(0,40);
-    var note = (params.get("note") || "").slice(0,60);
-    var amount = (params.get("amount") || "").trim();
+    var to = payParams.to;
+    var name = payParams.name;
+    var handle = payParams.handle;
+    var note = payParams.note;
+    var amount = payParams.amount;
     var status = $("payStatus");
 
     renderCard($("payCard"), { name:name, handle:handle, address:to, link:location.href, demo:!isRealAddress(to) });
@@ -3241,6 +3884,10 @@ var qrcode = function() {
       c.getContext("2d").drawImage(img, (img.width-s)/2, (img.height-s)/2, s, s, 0, 0, 320, 320);
       photoData = c.toDataURL("image/jpeg", .88);
       URL.revokeObjectURL(img.src); refresh();
+      show($("creatorStatus"),"ok","✅ Photo added to your card. It stays on this device — it is not uploaded anywhere.");
+    };
+    img.onerror = function(){
+      show($("creatorStatus"),"err","That photo could not be read. Try another image (JPG or PNG).");
     };
     img.src = URL.createObjectURL(file);
   });
