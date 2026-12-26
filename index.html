@@ -129,6 +129,43 @@ var CONFIG = {
   .picker .pitem .paddr{margin-left:auto;font-size:11px;color:var(--muted);font-family:ui-monospace,Menlo,Consolas,monospace}
   select{width:100%;padding:12px 13px;font-size:16px;border:1.5px solid var(--line);border-radius:12px;background:#fbfbff;color:var(--ink);outline:none}
   .swaparrow{text-align:center;font-size:20px;color:var(--blue);margin:10px 0 0;font-weight:900}
+
+  /* ---------- Swap (Uniswap-style) ---------- */
+  .swapconn{display:flex;align-items:center;gap:10px;background:#fbfbff;border:1.5px solid var(--line);
+    border-radius:14px;padding:11px 13px;margin-bottom:14px}
+  .swapconn .dot{width:10px;height:10px;border-radius:50%;background:#c9cdea;flex:0 0 auto}
+  .swapconn.on .dot{background:#00b25f;box-shadow:0 0 0 3px #d9f5e6}
+  .swapconn .who{flex:1;min-width:0;font-size:13.5px;font-weight:700;line-height:1.35}
+  .swapconn .who small{display:block;color:var(--muted);font-weight:600;font-size:12px}
+  .swapconn button{padding:10px 14px;font-size:13.5px;flex:0 0 auto}
+  .tokenbox{background:#fbfbff;border:1.5px solid var(--line);border-radius:16px;padding:13px}
+  .tokenbox .tbtop{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .tokenbox .tblabel{font-size:12.5px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+  .bal{font-size:12.5px;color:var(--muted);font-weight:650;text-align:right}
+  .bal b{color:var(--ink)}
+  .bal .maxbtn{background:#eceeff;color:var(--blue-dark);padding:3px 9px;border-radius:99px;font-size:11px;
+    font-weight:900;letter-spacing:.05em;margin-left:6px}
+  .tokenbox .row{margin-top:9px;align-items:stretch}
+  .tokenbox input{font-size:21px;font-weight:800;text-align:right;background:#fff}
+  .tokenbox .tokenbtn{background:#fff}
+  .swapflip{display:flex;justify-content:center;margin:-7px 0;position:relative;z-index:2}
+  .swapflip button{width:38px;height:38px;border-radius:12px;background:#fff;border:1.5px solid var(--line);
+    color:var(--blue);font-size:18px;font-weight:900;padding:0;box-shadow:0 4px 12px rgba(10,11,60,.08)}
+  .quotepanel{border:1.5px solid var(--line);border-radius:14px;padding:13px 14px;margin-top:14px;background:#fff}
+  .quotepanel .qrow{display:flex;justify-content:space-between;gap:12px;font-size:13.5px;padding:4.5px 0;color:var(--muted)}
+  .quotepanel .qrow b{color:var(--ink);text-align:right;font-variant-numeric:tabular-nums;word-break:break-all}
+  .quotepanel .qrow.bad b{color:var(--err)}
+  .steps2{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin-top:14px}
+  .steps2 .st{border:1.5px solid var(--line);border-radius:12px;padding:9px 10px;text-align:center;
+    font-size:13px;font-weight:800;color:var(--muted);background:#fbfbff}
+  .steps2 .st small{display:block;font-weight:650;font-size:11.5px;margin-top:2px}
+  .steps2 .st.act{border-color:var(--blue);color:var(--blue-dark);background:#eceeff}
+  .steps2 .st.done{border-color:#9fd8ba;color:var(--ok);background:#e2f6ea}
+  .steps2 .arr{color:var(--muted);font-weight:900}
+  .bigbtn{width:100%;padding:16px;font-size:16.5px;border-radius:15px;margin-top:12px}
+  .bigbtn.off{background:#dfe2f5;color:var(--muted)}
+  .gaswarn{background:#ffe7ec;color:var(--err);border:1px solid #f3b7c6;border-radius:12px;padding:11px 13px;
+    font-size:13.5px;line-height:1.45;margin-top:12px;font-weight:700}
   .amountwrap{position:relative}
   .amountwrap .cur{position:absolute; right:13px; top:50%; transform:translateY(-50%); font-weight:800; color:var(--muted); font-size:13px}
   .amountwrap input{font-size:22px; font-weight:800; padding-right:70px}
@@ -397,16 +434,31 @@ var CONFIG = {
     <h1>Swap on <span class="b">Base.</span></h1>
     <p class="sub">Best price across Base DEXes via KyberSwap. Search <b id="swapTokenCount">2,700+</b> Base tokens — memes, wrapped ETH, USDC and more. Your money never sits with us — it swaps wallet to pool to wallet.</p>
     <section class="panel">
-      <label>You pay</label>
-      <div class="row">
-        <button class="tokenbtn" id="sFromBtn" type="button"></button>
-        <input id="sFromAmount" type="text" inputmode="decimal" placeholder="0.00" aria-label="Amount you pay">
+      <div class="swapconn" id="swapConnBar">
+        <span class="dot"></span>
+        <span class="who" id="swapConnWho">Wallet not connected<small>Connect to see your balances and swap</small></span>
+        <button class="primary" id="swapConnectBtn" type="button" style="width:auto">Connect wallet</button>
+        <button class="ghost hidden" id="swapDisconnectBtn" type="button">Disconnect</button>
       </div>
-      <div class="swaparrow">↓</div>
-      <label>You receive (estimated)</label>
-      <div class="row">
-        <button class="tokenbtn" id="sToBtn" type="button"></button>
-        <input id="sToAmount" type="text" readonly placeholder="—" aria-label="Estimated amount you receive">
+      <div id="swapWalletPicker" class="hidden"></div>
+      <div class="status" id="swapConnStatus"></div>
+
+      <div class="tokenbox">
+        <div class="tbtop"><span class="tblabel">You pay</span>
+          <span class="bal" id="sFromBal">Balance: —</span></div>
+        <div class="row">
+          <button class="tokenbtn" id="sFromBtn" type="button"></button>
+          <input id="sFromAmount" type="text" inputmode="decimal" placeholder="0.00" aria-label="Amount you pay">
+        </div>
+      </div>
+      <div class="swapflip"><button id="swapFlipBtn" type="button" aria-label="Swap direction">⇅</button></div>
+      <div class="tokenbox">
+        <div class="tbtop"><span class="tblabel">You receive (estimated)</span>
+          <span class="bal" id="sToBal">Balance: —</span></div>
+        <div class="row">
+          <button class="tokenbtn" id="sToBtn" type="button"></button>
+          <input id="sToAmount" type="text" readonly placeholder="—" aria-label="Estimated amount you receive">
+        </div>
       </div>
       <div class="picker hidden" id="tokenPicker">
         <label for="sTokenSearch" id="tokenPickerTitle">Choose a token</label>
@@ -415,6 +467,9 @@ var CONFIG = {
         <div class="plist" id="sTokenList"></div>
         <div class="btns"><button class="ghost wide" id="tokenPickerClose" type="button">Close</button></div>
       </div>
+
+      <div class="gaswarn hidden" id="swapGasWarn">⛽ You need a little ETH on Base for gas. Your ETH balance is 0, so no transaction can go through yet. Send a small amount of ETH (on Base) to your wallet first.</div>
+
       <label for="sSlippage">Slippage tolerance</label>
       <select id="sSlippage">
         <option value="10">0.1%</option>
@@ -422,12 +477,19 @@ var CONFIG = {
         <option value="100">1%</option>
         <option value="300">3% (meme coins)</option>
       </select>
+
+      <div class="quotepanel hidden" id="swapQuotePanel"></div>
       <p class="hint" id="swapQuoteLine">Pick tokens, type an amount, then get a quote. Quotes go stale in seconds — get a fresh one right before swapping.</p>
       <div class="warn">⚠️ Meme coins can crash to zero and fake copies with the same name exist. The token list comes from CoinGecko, but always check the contract address shown in the quote and the price impact before you swap. Not financial advice.</div>
-      <div class="btns">
-        <button class="ghost" id="swapQuoteBtn" type="button">Get quote</button>
-        <button class="primary" id="swapBtn" type="button">Swap</button>
+
+      <div class="steps2" id="swapSteps">
+        <div class="st" id="stepApprove">1 · Approve<small id="stepApproveSub">only if needed</small></div>
+        <span class="arr">→</span>
+        <div class="st" id="stepSwap">2 · Swap<small>confirm in wallet</small></div>
       </div>
+      <button class="ghost bigbtn" id="swapQuoteBtn" type="button">Get quote</button>
+      <button class="primary bigbtn hidden" id="swapApproveBtn" type="button">Approve</button>
+      <button class="primary bigbtn off" id="swapBtn" type="button">Connect wallet</button>
       <div class="status" id="swapStatus"></div>
     </section>
   </main>
@@ -747,7 +809,34 @@ function parseKyberQuote(json){
   if(!r.amountOut || !json.data.routerAddress) return null;
   return { amountOut:r.amountOut, amountOutUsd:r.amountOutUsd || null,
            amountInUsd:r.amountInUsd || null, gasUsd:r.gasUsd || null,
+           gas:r.gas || null, gasPrice:r.gasPrice || null,
            routerAddress:json.data.routerAddress, routeSummary:r };
+}
+function encodeBalanceOf(owner){ return "0x70a08231" + pad32(owner.toLowerCase()); }
+function encodeAllowance(owner, spender){
+  return "0xdd62ed3e" + pad32(owner.toLowerCase()) + pad32(spender.toLowerCase());
+}
+/* Minimum received after slippage (bps). BigInt math, no floats. */
+function minReceived(amountOut, slippageBps){
+  var out = BigInt(amountOut), bps = BigInt(slippageBps);
+  if(bps < 0n) bps = 0n; if(bps > 10000n) bps = 10000n;
+  return out * (10000n - bps) / 10000n;
+}
+/* Rate string: 1 from = x to, using decimal strings via BigInt scaling. */
+function rateString(amountIn, inDec, amountOut, outDec){
+  var a = BigInt(amountIn), b = BigInt(amountOut);
+  if(a <= 0n || b <= 0n) return null;
+  var scaled = b * (10n ** BigInt(inDec)) * 1000000n / (a * (10n ** BigInt(outDec)));
+  var whole = scaled / 1000000n, frac = (scaled % 1000000n).toString().padStart(6,"0").replace(/0+$/,"");
+  return whole.toString() + (frac ? "." + frac : "");
+}
+/* MAX amount: full balance, but keep a small ETH reserve for gas when
+   paying with native ETH. Reserve 0.0002 ETH. Returns BigInt units. */
+var ETH_GAS_RESERVE = 200000000000000n; /* 0.0002 ETH */
+function maxSwapUnits(balance, isNativeEth){
+  var bal = BigInt(balance);
+  if(!isNativeEth) return bal;
+  return bal > ETH_GAS_RESERVE ? bal - ETH_GAS_RESERVE : 0n;
 }
 function priceImpactPct(amountInUsd, amountOutUsd){
   var a=parseFloat(amountInUsd), b=parseFloat(amountOutUsd);
@@ -3355,7 +3444,7 @@ var qrcode = function() {
     });
     $("claimView").classList.toggle("hidden", name!=="claim");
     $("swapView").classList.toggle("hidden", name!=="swap");
-    if(name==="swap" && typeof loadSwapTokens === "function") loadSwapTokens();
+    if(name==="swap"){ if(typeof loadSwapTokens === "function") loadSwapTokens(); if(typeof refreshSwapBalances === "function") refreshSwapBalances(); }
     if(name==="card"){
       $("creatorView").classList.toggle("hidden", PAY_MODE);
       $("payView").classList.toggle("hidden", !PAY_MODE);
@@ -3511,11 +3600,16 @@ var qrcode = function() {
     btn.disabled = false;
   });
 
-  /* ---- Swap (KyberSwap aggregator, no own liquidity) ---- */
+  /* ---- Swap (KyberSwap aggregator, no own liquidity) — v3.2 Uniswap-style ---- */
   var lastQuote = null;
   var allTokens = SWAP_TOKENS.slice();
   var swapFrom = swapToken("USDC"), swapTo = swapToken("ETH");
   var pickerSide = null, tokensLoadStarted = false;
+  var swapConn = null;              /* {eth, account, label} */
+  var swapBal = { from:null, to:null, eth:null };  /* BigInt units or null */
+  var swapAllowance = null;         /* BigInt or null (unknown / not needed) */
+  var swapBusy = false;
+
   function tokenBtnHtml(t){
     return '<span><span class="tsym">' + esc(t.symbol) + '</span>' +
       '<span class="tname">' + esc(t.name || t.symbol) + '</span></span><span class="chev">▾</span>';
@@ -3525,6 +3619,129 @@ var qrcode = function() {
     $("sToBtn").innerHTML = tokenBtnHtml(swapTo);
   }
   renderSwapButtons();
+
+  /* ---------- connection ---------- */
+  function renderSwapConn(){
+    var bar = $("swapConnBar"), who = $("swapConnWho");
+    if(swapConn){
+      bar.classList.add("on");
+      who.innerHTML = esc(shortAddress(swapConn.account)) +
+        "<small>Connected via " + esc(swapConn.label || "wallet") + " · Base</small>";
+      $("swapConnectBtn").classList.add("hidden");
+      $("swapDisconnectBtn").classList.remove("hidden");
+      $("swapWalletPicker").classList.add("hidden");
+    } else {
+      bar.classList.remove("on");
+      who.innerHTML = "Wallet not connected<small>Connect to see your balances and swap</small>";
+      $("swapConnectBtn").classList.remove("hidden");
+      $("swapDisconnectBtn").classList.add("hidden");
+    }
+    renderBalances(); updateSwapButtons();
+  }
+  function setSwapConnection(eth, account, label){
+    swapConn = { eth:eth, account:account, label:label || "wallet" };
+    swapBal = { from:null, to:null, eth:null }; swapAllowance = null;
+    renderSwapConn();
+    refreshSwapBalances();
+  }
+  renderWalletPicker({
+    mount: $("swapWalletPicker"), status: $("swapConnStatus"), mode: "connect",
+    pageUrl: function(){ return location.href.split("#")[0]; },
+    useProvider: async function(eth, label, button){
+      var st = $("swapConnStatus"); button.disabled = true;
+      try{
+        show(st,"info","Connecting <b>" + esc(label) + "</b>… this only shares your address, it cannot move money.");
+        var accounts = await eth.request({ method:"eth_requestAccounts" });
+        if(!accounts || !accounts[0]) throw { message:"No wallet account was selected." };
+        await ensureBase(eth);
+        setSwapConnection(eth, accounts[0], label);
+        show(st,"ok","✅ Connected: <b>" + esc(shortAddress(accounts[0])) + "</b> on Base. Your balances are shown above.");
+      }catch(e){ show(st,"err","❌ " + esc(plainError(e))); }
+      button.disabled = false;
+    },
+    localNext: "👇 Open the live site to connect a wallet and swap. On this laptop file you can still look at the tokens, but balances and swaps need the online page.",
+    otherAction: function(){
+      show($("swapConnStatus"),"info","Open this page inside your wallet app's browser (MetaMask, Coinbase Wallet, Rabby, OKX…) and tap Connect wallet there — your wallet will be found automatically. Swapping needs a connected wallet; there is no paste-address route for a swap.");
+    }
+  });
+  $("swapConnectBtn").addEventListener("click", function(){
+    var pk = $("swapWalletPicker");
+    pk.classList.toggle("hidden");
+    show($("swapConnStatus"),"info", pk.classList.contains("hidden")
+      ? "Wallet list closed. Tap Connect wallet when you are ready — connecting only shares your address."
+      : "Tap your wallet below. Wallets found in this browser are marked ✓.");
+  });
+  $("swapDisconnectBtn").addEventListener("click", function(){
+    var was = swapConn ? shortAddress(swapConn.account) : "";
+    swapConn = null; swapBal = { from:null, to:null, eth:null };
+    swapAllowance = null; lastQuote = null;
+    $("sToAmount").value = ""; $("swapQuotePanel").classList.add("hidden");
+    renderSwapConn();
+    show($("swapConnStatus"),"info","Disconnected <b>" + esc(was) + "</b> from this page. (Your wallet app still lists this site as connected — remove it there if you want it fully gone.) Tap Connect wallet to reconnect.");
+  });
+
+  /* ---------- balances ---------- */
+  async function tokenBalance(eth, token, account){
+    if(token.address === NATIVE_ETH){
+      var hex = await eth.request({ method:"eth_getBalance", params:[account, "latest"] });
+      return BigInt(hex);
+    }
+    var res = await eth.request({ method:"eth_call",
+      params:[{ to:token.address, data:encodeBalanceOf(account) }, "latest"] });
+    return BigInt(res && res !== "0x" ? res : "0x0");
+  }
+  async function refreshSwapBalances(){
+    if(!swapConn){ renderBalances(); return; }
+    var eth = swapConn.eth, acct = swapConn.account, from = swapFrom, to = swapTo;
+    try{
+      var results = await Promise.all([
+        tokenBalance(eth, from, acct),
+        tokenBalance(eth, to, acct),
+        eth.request({ method:"eth_getBalance", params:[acct, "latest"] })
+      ]);
+      if(!swapConn || swapConn.account !== acct) return;
+      if(swapFrom === from) swapBal.from = results[0];
+      if(swapTo === to) swapBal.to = results[1];
+      swapBal.eth = BigInt(results[2]);
+    }catch(e){
+      show($("swapStatus"),"err","❌ Could not read your balances: " + esc(plainError(e)) + " Check the wallet is on Base, then tap the Swap tab again.");
+    }
+    renderBalances(); updateSwapButtons();
+    checkAllowance();
+  }
+  function balHtml(units, token, withMax){
+    if(!swapConn) return "Balance: —";
+    if(units == null) return "Balance: loading…";
+    return "Balance: <b>" + esc(formatUnits(units, token.decimals)) + " " + esc(token.symbol) + "</b>" +
+      (withMax ? '<button type="button" class="maxbtn" id="sMaxBtn">MAX</button>' : "");
+  }
+  function renderBalances(){
+    $("sFromBal").innerHTML = balHtml(swapBal.from, swapFrom, true);
+    $("sToBal").innerHTML = balHtml(swapBal.to, swapTo, false);
+    var max = $("sMaxBtn");
+    if(max) max.addEventListener("click", onMax);
+    var noGas = swapConn && swapBal.eth != null && swapBal.eth === 0n;
+    $("swapGasWarn").classList.toggle("hidden", !noGas);
+  }
+  function onMax(){
+    if(!swapConn){ show($("swapStatus"),"info","Connect your wallet first — then MAX fills your full balance."); return; }
+    if(swapBal.from == null){ show($("swapStatus"),"info","Balance is still loading — try MAX again in a second."); return; }
+    var isEth = swapFrom.address === NATIVE_ETH;
+    var units = maxSwapUnits(swapBal.from, isEth);
+    if(units <= 0n){
+      show($("swapStatus"),"err", isEth
+        ? "Your ETH balance is too small to swap and still pay gas. You need a little more ETH on Base."
+        : "You have no " + esc(swapFrom.symbol) + " to swap. Pick another token or top up first.");
+      return;
+    }
+    $("sFromAmount").value = formatUnits(units, swapFrom.decimals);
+    lastQuote = null; swapAllowance = null;
+    show($("swapStatus"),"info","MAX set: <b>" + esc(formatUnits(units, swapFrom.decimals)) + " " + esc(swapFrom.symbol) + "</b>" +
+      (isEth ? " (kept 0.0002 ETH aside for gas)." : ".") + " Now get a quote.");
+    updateSwapButtons();
+  }
+
+  /* ---------- token picker / list ---------- */
   function renderTokenResults(){
     var q = $("sTokenSearch").value;
     var hits = filterTokens(allTokens, q, 50);
@@ -3551,6 +3768,15 @@ var qrcode = function() {
     show($("swapStatus"),"info","Token picker closed. Tap a token button above to change it, then get a quote.");
   });
   $("sTokenSearch").addEventListener("input", renderTokenResults);
+  function onTokensChanged(msg){
+    renderSwapButtons();
+    $("sToAmount").value = ""; lastQuote = null; swapAllowance = null;
+    $("swapQuotePanel").classList.add("hidden");
+    swapBal.from = null; swapBal.to = null;
+    renderBalances(); updateSwapButtons();
+    if(msg) show($("swapStatus"),"ok",msg);
+    refreshSwapBalances();
+  }
   $("sTokenList").addEventListener("click", function(ev){
     var btn = ev.target.closest ? ev.target.closest("[data-addr]") : null;
     if(!btn) return;
@@ -3558,11 +3784,13 @@ var qrcode = function() {
     allTokens.forEach(function(t){ if(t.address.toLowerCase() === addr) picked = t; });
     if(!picked) return;
     if(pickerSide === "from") swapFrom = picked; else swapTo = picked;
-    renderSwapButtons();
     $("tokenPicker").classList.add("hidden");
-    $("sToAmount").value = ""; lastQuote = null;
-    show($("swapStatus"),"ok","✅ " + esc(picked.symbol) + " selected (" + esc(picked.name || picked.symbol) +
+    onTokensChanged("✅ " + esc(picked.symbol) + " selected (" + esc(picked.name || picked.symbol) +
       ", contract " + esc(picked.address) + "). Type an amount and get a fresh quote.");
+  });
+  $("swapFlipBtn").addEventListener("click", function(){
+    var t = swapFrom; swapFrom = swapTo; swapTo = t;
+    onTokensChanged("Direction flipped: now paying <b>" + esc(swapFrom.symbol) + "</b>, receiving <b>" + esc(swapTo.symbol) + "</b>. Get a fresh quote.");
   });
   async function loadSwapTokens(){
     if(tokensLoadStarted) return;
@@ -3596,6 +3824,8 @@ var qrcode = function() {
     }
     if(pickerSide) renderTokenResults();
   }
+
+  /* ---------- quote ---------- */
   function swapFeeNote(){
     return (CONFIG.SWAP_FEE_BPS > 0 && isRealAddress(CONFIG.SWAP_FEE_RECEIVER||""))
       ? " Includes a " + (CONFIG.SWAP_FEE_BPS/100) + "% app fee." : " No app fee.";
@@ -3614,56 +3844,181 @@ var qrcode = function() {
     q.from = from; q.to = to; q.amountIn = units; q.fetchedAt = Date.now();
     return q;
   }
+  function gasEstimateText(q){
+    if(q.gas && q.gasPrice){
+      try{
+        var wei = BigInt(q.gas) * BigInt(q.gasPrice);
+        var eth = formatUnits(wei, 18);
+        return "≈ " + eth + " ETH" + (q.gasUsd ? " (~$" + Number(q.gasUsd).toFixed(3) + ")" : "");
+      }catch(e){}
+    }
+    if(q.gasUsd) return "≈ $" + Number(q.gasUsd).toFixed(3);
+    return "shown in your wallet";
+  }
   function showQuote(q){
     $("sToAmount").value = formatUnits(q.amountOut, q.to.decimals);
     var impact = priceImpactPct(q.amountInUsd, q.amountOutUsd);
-    $("swapQuoteLine").textContent =
-      "Quote: " + formatUnits(q.amountIn, q.from.decimals) + " " + q.from.symbol + " → ≈ " +
-      formatUnits(q.amountOut, q.to.decimals) + " " + q.to.symbol +
-      (q.amountOutUsd ? " (~$" + Number(q.amountOutUsd).toFixed(2) + ")" : "") +
-      (impact != null ? " • price impact ≈ " + impact.toFixed(2) + "%" : "") +
-      (q.gasUsd ? " • gas ≈ $" + Number(q.gasUsd).toFixed(3) : "") + "." + swapFeeNote() +
-      " " + q.to.symbol + " contract: " + q.to.address +
-      (q.from.address !== NATIVE_ETH ? " • " + q.from.symbol + " contract: " + q.from.address : "");
+    var slipBps = parseInt($("sSlippage").value, 10);
+    var minOut = minReceived(q.amountOut, slipBps);
+    var rate = rateString(q.amountIn, q.from.decimals, q.amountOut, q.to.decimals);
+    function row(k, v, bad){ return '<div class="qrow' + (bad ? " bad" : "") + '"><span>' + k + '</span><b>' + v + '</b></div>'; }
+    $("swapQuotePanel").innerHTML =
+      row("Rate", rate ? "1 " + esc(q.from.symbol) + " = " + rate + " " + esc(q.to.symbol) : "—") +
+      row("You receive", "≈ " + formatUnits(q.amountOut, q.to.decimals) + " " + esc(q.to.symbol) +
+          (q.amountOutUsd ? " (~$" + Number(q.amountOutUsd).toFixed(2) + ")" : "")) +
+      row("Minimum received (" + (slipBps/100) + "% slippage)", formatUnits(minOut, q.to.decimals) + " " + esc(q.to.symbol)) +
+      row("Price impact", impact != null ? "≈ " + impact.toFixed(2) + "%" : "—", impact != null && impact > 5) +
+      row("Estimated gas fee", gasEstimateText(q)) +
+      row("Route", "KyberSwap · best of Base DEXes") +
+      row("App fee", swapFeeNote().trim().replace(/\.$/,"")) +
+      row(esc(q.to.symbol) + " contract", esc(q.to.address)) +
+      (q.from.address !== NATIVE_ETH ? row(esc(q.from.symbol) + " contract", esc(q.from.address)) : "");
+    $("swapQuotePanel").classList.remove("hidden");
+    $("swapQuoteLine").textContent = "Quote ready — it goes stale in seconds. Approve (if needed), then swap, or get a fresh quote.";
   }
+
+  /* ---------- allowance / steps / main button state ---------- */
+  function needsApprove(){
+    if(swapFrom.address === NATIVE_ETH) return false;
+    if(!lastQuote || swapAllowance == null) return null; /* unknown yet */
+    return swapAllowance < lastQuote.amountIn;
+  }
+  async function checkAllowance(){
+    swapAllowance = null;
+    if(!swapConn || !lastQuote || swapFrom.address === NATIVE_ETH){ updateSwapButtons(); return; }
+    try{
+      var hex = await swapConn.eth.request({ method:"eth_call", params:[
+        { to:swapFrom.address, data:encodeAllowance(swapConn.account, lastQuote.routerAddress) }, "latest"] });
+      swapAllowance = BigInt(hex && hex !== "0x" ? hex : "0x0");
+    }catch(e){ swapAllowance = null; }
+    updateSwapButtons();
+  }
+  function amountUnits(){ return parseAmountUnits($("sFromAmount").value, swapFrom.decimals); }
+  function insufficient(){
+    var units = amountUnits();
+    return !!(swapConn && units && swapBal.from != null && units > swapBal.from);
+  }
+  function updateSwapButtons(){
+    var btn = $("swapBtn"), apBtn = $("swapApproveBtn");
+    var stA = $("stepApprove"), stS = $("stepSwap"), subA = $("stepApproveSub");
+    var isEth = swapFrom.address === NATIVE_ETH;
+    var need = needsApprove();
+    /* step indicator */
+    stA.className = "st" + (isEth || need === false ? " done" : need === true ? " act" : "");
+    subA.textContent = isEth ? "not needed for ETH" : need === false ? "already approved ✓"
+      : need === true ? "exact amount only" : "checked after quote";
+    stS.className = "st" + (need === false || isEth ? " act" : "");
+    /* approve button only when allowance is known-insufficient */
+    apBtn.classList.toggle("hidden", need !== true);
+    if(need === true && lastQuote)
+      apBtn.textContent = "1 · Approve " + formatUnits(lastQuote.amountIn, swapFrom.decimals) + " " + swapFrom.symbol;
+    /* main button label/state — always tappable, explains itself */
+    btn.classList.remove("off");
+    if(swapBusy){ btn.textContent = "Working… check your wallet"; btn.classList.add("off"); return; }
+    if(!swapConn){ btn.textContent = "Connect wallet"; btn.classList.add("off"); return; }
+    if(swapBal.eth != null && swapBal.eth === 0n){
+      btn.textContent = "You need ETH for gas"; btn.classList.add("off"); return;
+    }
+    if(insufficient()){
+      btn.textContent = "Insufficient " + swapFrom.symbol + " balance"; btn.classList.add("off"); return;
+    }
+    if(!amountUnits()){ btn.textContent = "Enter an amount"; btn.classList.add("off"); return; }
+    if(!lastQuote){ btn.textContent = "Get a quote first"; btn.classList.add("off"); return; }
+    if(need === true){ btn.textContent = "2 · Swap (approve first ↑)"; btn.classList.add("off"); return; }
+    btn.textContent = "Swap " + swapFrom.symbol + " → " + swapTo.symbol;
+  }
+  $("sFromAmount").addEventListener("input", function(){
+    lastQuote = null; swapAllowance = null;
+    $("sToAmount").value = ""; $("swapQuotePanel").classList.add("hidden");
+    updateSwapButtons();
+  });
+  $("sSlippage").addEventListener("change", function(){
+    if(lastQuote){ showQuote(lastQuote); show($("swapStatus"),"info","Slippage set to " + (parseInt(this.value,10)/100) + "% — minimum received updated in the quote panel."); }
+    else show($("swapStatus"),"info","Slippage set to " + (parseInt(this.value,10)/100) + "%. It applies when you get a quote.");
+  });
+
   $("swapQuoteBtn").addEventListener("click", async function(){
     var st = $("swapStatus"), btn = this; btn.disabled = true;
     try{
       show(st,"info","Getting the best quote across Base DEXes…");
       lastQuote = await fetchQuote(); showQuote(lastQuote);
-      show(st,"ok","✅ Quote ready. It goes stale in seconds — tap Swap soon, or get a fresh quote.");
+      await checkAllowance();
+      var need = needsApprove();
+      show(st,"ok","✅ Quote ready." + (need === true
+        ? " Step 1: tap Approve below (exact amount only), then Swap."
+        : swapFrom.address === NATIVE_ETH
+          ? " Paying with ETH needs no approve — tap Swap when ready."
+          : " Already approved — tap Swap when ready."));
     }catch(e){ show(st,"err","❌ " + esc(plainError(e))); }
-    btn.disabled = false;
+    btn.disabled = false; updateSwapButtons();
   });
-  $("swapBtn").addEventListener("click", async function(){
-    var st = $("swapStatus"), btn = this; btn.disabled = true;
+
+  $("swapApproveBtn").addEventListener("click", async function(){
+    var st = $("swapStatus"), btn = this;
+    if(!swapConn){ show(st,"err","Connect your wallet first (button at the top of the Swap tab)."); return; }
+    if(!lastQuote){ show(st,"err","Get a fresh quote first — the approve amount comes from the quote."); return; }
+    btn.disabled = true; swapBusy = true; updateSwapButtons();
     try{
-      show(st,"info","Connecting your wallet…");
-      var conn = await connectInjected(st); if(!conn){ btn.disabled=false; return; }
-      await ensureBase(conn.eth);
+      await ensureBase(swapConn.eth);
+      show(st,"info","Step 1 of 2: approve <b>" + esc(formatUnits(lastQuote.amountIn, swapFrom.decimals)) + " " +
+        esc(swapFrom.symbol) + "</b> in your wallet. Only this exact amount — never unlimited.");
+      var tx = await swapConn.eth.request({ method:"eth_sendTransaction", params:[{
+        from:swapConn.account, to:swapFrom.address, value:"0x0",
+        data: appendBuilderSuffix(encodeApprove(lastQuote.routerAddress, lastQuote.amountIn), CONFIG.BUILDER_CODE)
+      }]});
+      show(st,"info","Approve sent, waiting to confirm…");
+      await waitReceipt(swapConn.eth, tx);
+      await checkAllowance();
+      show(st,"ok","✅ Approved. Now step 2: tap <b>Swap</b> below. (Quote may have gone stale — Swap re-checks the price first.)");
+    }catch(e){ show(st,"err","❌ " + esc(plainError(e))); }
+    btn.disabled = false; swapBusy = false; updateSwapButtons();
+  });
+
+  $("swapBtn").addEventListener("click", async function(){
+    var st = $("swapStatus"), btn = this;
+    if(swapBusy){ show(st,"info","Already working — check your wallet for the open request."); return; }
+    if(!swapConn){
+      $("swapWalletPicker").classList.remove("hidden");
+      show(st,"info","Connect your wallet first — tap your wallet in the list at the top of the Swap tab. Connecting only shares your address.");
+      $("swapConnBar").scrollIntoView({ behavior:"smooth", block:"center" });
+      return;
+    }
+    if(swapBal.eth != null && swapBal.eth === 0n){
+      show(st,"err","⛽ You need a little ETH on Base for gas. Your ETH balance is 0 — send a small amount of ETH (on Base) to <b>" + esc(shortAddress(swapConn.account)) + "</b>, then try again.");
+      return;
+    }
+    if(insufficient()){
+      show(st,"err","Insufficient <b>" + esc(swapFrom.symbol) + "</b> balance: you have <b>" +
+        esc(formatUnits(swapBal.from, swapFrom.decimals)) + " " + esc(swapFrom.symbol) +
+        "</b> but typed <b>" + esc($("sFromAmount").value) + "</b>. Lower the amount or tap MAX.");
+      return;
+    }
+    if(!amountUnits()){ show(st,"err","Enter an amount first — type how much " + esc(swapFrom.symbol) + " you want to pay, or tap MAX."); $("sFromAmount").focus(); return; }
+    if(needsApprove() === true){
+      show(st,"info","Step 1 first: tap the <b>Approve</b> button above, confirm in your wallet, then tap Swap.");
+      return;
+    }
+    swapBusy = true; updateSwapButtons();
+    try{
+      await ensureBase(swapConn.eth);
       show(st,"info","Getting a fresh quote…");
       var q = await fetchQuote(); lastQuote = q; showQuote(q);
       var impact = priceImpactPct(q.amountInUsd, q.amountOutUsd);
       if(impact != null && impact > 10)
         show(st,"err","⚠️ Price impact is about " + impact.toFixed(1) + "% — you would lose a lot on this swap. It will still go through if you confirm in your wallet, but a smaller amount is safer.");
       if(q.from.address !== NATIVE_ETH){
-        var allowanceData = "0xdd62ed3e" + pad32(conn.account.toLowerCase()) + pad32(q.routerAddress.toLowerCase());
-        var allowanceHex = await conn.eth.request({ method:"eth_call", params:[{ to:q.from.address, data:allowanceData }, "latest"] });
-        if(BigInt(allowanceHex) < q.amountIn){
-          show(st,"info","Step 1 of 2: approve " + q.from.symbol + " in your wallet (only the swap amount)…");
-          var approveTx = await conn.eth.request({ method:"eth_sendTransaction", params:[{
-            from:conn.account, to:q.from.address, value:"0x0",
-            data: appendBuilderSuffix(encodeApprove(q.routerAddress, q.amountIn), CONFIG.BUILDER_CODE)
-          }]});
-          await waitReceipt(conn.eth, approveTx);
+        await checkAllowance();
+        if(needsApprove() === true){
+          show(st,"info","This amount needs an approve first — tap the <b>Approve</b> button above, then Swap again.");
+          swapBusy = false; updateSwapButtons(); return;
         }
       }
       show(st,"info","Building the swap transaction…");
       var buildRes = await fetch("https://aggregator-api.kyberswap.com/base/api/v1/route/build", {
         method:"POST",
         headers:{ "Content-Type":"application/json", "x-client-id":"base-pay-card" },
-        body: JSON.stringify({ routeSummary:q.routeSummary, sender:conn.account,
-          recipient:conn.account, slippageTolerance:parseInt($("sSlippage").value,10) })
+        body: JSON.stringify({ routeSummary:q.routeSummary, sender:swapConn.account,
+          recipient:swapConn.account, slippageTolerance:parseInt($("sSlippage").value,10) })
       });
       var buildJson = await buildRes.json().catch(function(){ return null; });
       var built = buildJson && buildJson.data;
@@ -3671,18 +4026,22 @@ var qrcode = function() {
       /* Builder Code suffix appended to Kyber router calldata (ERC-8021):
          contracts ignore extra bytes after the function arguments, and other
          Base apps using KyberSwap do exactly this for attribution. */
-      show(st,"info","Confirm the swap in your wallet. Check the amounts there before approving.");
-      var tx = await conn.eth.request({ method:"eth_sendTransaction", params:[{
-        from:conn.account, to:built.routerAddress || q.routerAddress,
+      show(st,"info","Step 2 of 2: confirm the swap in your wallet. Check the amounts there before approving.");
+      var tx = await swapConn.eth.request({ method:"eth_sendTransaction", params:[{
+        from:swapConn.account, to:built.routerAddress || q.routerAddress,
         value: q.from.address === NATIVE_ETH ? "0x" + q.amountIn.toString(16) : "0x0",
         data: appendBuilderSuffix(built.data, CONFIG.BUILDER_CODE)
       }]});
       show(st,"info","Swap sent, waiting to confirm…");
-      await waitReceipt(conn.eth, tx);
-      show(st,"ok","✅ Swap done! ≈ " + formatUnits(q.amountOut, q.to.decimals) + " " + q.to.symbol + " should be in your wallet.");
+      await waitReceipt(swapConn.eth, tx);
+      show(st,"ok","✅ Swap done! ≈ " + formatUnits(q.amountOut, q.to.decimals) + " " + q.to.symbol + " should be in your wallet. Balances refreshed above.");
+      lastQuote = null; swapAllowance = null;
+      await refreshSwapBalances();
     }catch(e){ show(st,"err","❌ " + esc(plainError(e))); }
-    btn.disabled = false;
+    swapBusy = false; updateSwapButtons();
   });
+  renderSwapConn();
+
 
   var params = new URLSearchParams(location.search);
   var pageBase = location.origin === "null" || location.protocol === "file:"
@@ -3907,6 +4266,7 @@ var qrcode = function() {
         var accounts = await eth.request({ method:"eth_requestAccounts" });
         if(!accounts || !accounts[0]) throw { message:"No wallet account was selected." };
         $("fAddress").value = accounts[0];
+        if(typeof setSwapConnection === "function") setSwapConnection(eth, accounts[0], label);
         refresh();
         show(st,"ok","✅ " + esc(label) + " connected. Your card is real now — copy your payment link and share it.");
       }catch(e){ show(st,"err","❌ " + esc(plainError(e)) + " You can also paste your address below."); }
