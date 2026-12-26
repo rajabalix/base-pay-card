@@ -352,6 +352,115 @@ var CONFIG = {
   .profhold .ticon{width:36px;height:36px}
   .profhold .pm{flex:1;min-width:0}.profhold .pv{text-align:right;font-weight:800}
   .profhold small{color:var(--muted);font-weight:650}
+
+  /* ===== Wide one-window layout (Uniswap-like width, compact) ===== */
+  html,body{overflow-x:hidden}
+  body{padding:12px 18px 20px}
+  .wrap{max-width:1160px}
+  header{margin:2px 2px 10px}
+  h1{font-size:27px;margin:2px 2px 5px}
+  h1 br{display:none}
+  .sub{font-size:14px;line-height:1.45;margin:0 2px 12px;max-width:760px}
+  .eyebrow{margin:0 2px 3px}
+  .panel{padding:15px;margin-top:12px}
+  label{margin:10px 0 5px}
+  input[type=text],input[type=number],input:not([type]),select{padding:10px 12px}
+  button,.btn{padding:11px 14px}
+  .tabs{grid-template-columns:repeat(4,1fr);margin:8px 0 12px;padding:5px}
+  .tabs button{padding:9px 4px}
+  footer{margin-top:16px}
+  .warn,.status{margin-top:10px;padding:10px 12px}
+  .btns{margin-top:10px}
+  .tokenbox{padding:12px 14px}
+  .tokenbox input{font-size:26px}
+  .bigbtn{padding:13px;font-size:16px;margin-top:9px}
+  .quotepanel{padding:10px 13px;margin-top:10px}
+  .quotepanel .qrow{padding:2.5px 0;font-size:12.5px}
+  .steps2{margin-top:10px}
+  .steps2 .st{padding:7px 8px}
+  .swapconn{padding:9px 12px;margin-bottom:10px}
+  .chainsel{margin:10px 0 2px}
+  .chainchip{padding:6px 11px;font-size:12.5px}
+  .claimbanner{padding:16px;margin:2px 0 12px}
+  .claimbanner .amt{font-size:34px}
+  .profcard{padding:17px;margin-top:10px}
+  .profcard .ptotal{font-size:32px}
+  .qrbox canvas{width:190px;height:190px;padding:12px}
+  .method{padding:12px;margin-top:10px}
+  /* Token picker: centered modal overlay, list scrolls inside */
+  .pickerbackdrop{position:fixed;inset:0;background:rgba(8,10,40,.55);z-index:100;
+    display:flex;align-items:center;justify-content:center;padding:16px}
+  .pickerbackdrop.hidden{display:none !important}
+  .picker{width:min(560px,94vw);max-height:88vh;display:flex;flex-direction:column;margin-top:0}
+  .picker .plist{flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto}
+  .picker .trustlegend{font-size:11px;line-height:1.4}
+  /* Desktop two-column: everything in one window */
+  @media (min-width:900px){
+    #creatorView{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);
+      column-gap:22px;align-items:start}
+    #creatorView .eyebrow,#creatorView h1,#creatorView .sub{grid-column:1/-1}
+    #creatorView .cardmount{grid-column:1;grid-row:4}
+    #creatorView #demoWarn{grid-column:1;grid-row:5}
+    #creatorView .panel{grid-column:2;grid-row:4/span 2;margin-top:0}
+    #payView{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);
+      column-gap:22px;align-items:start}
+    #payView .eyebrow,#payView h1,#payView .sub{grid-column:1/-1}
+    #payView .cardmount{grid-column:1;grid-row:4}
+    #payView .panel{grid-column:2;grid-row:4;margin-top:0}
+    #claimView{display:grid;grid-template-columns:1fr 1fr;column-gap:18px;align-items:start}
+    #claimView .eyebrow,#claimView h1,#claimView .sub,#claimView .claimbanner,
+    #claimView .showapp{grid-column:1/-1}
+    #claimView .panel{margin-top:0}
+    #claimRefundPanel{grid-column:1/-1;margin-top:14px}
+    #swapView .panel{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);
+      column-gap:20px;align-items:start}
+    #swapView .swapconn,#swapView #swapWalletPicker,#swapView #swapConnStatus,
+    #swapView .chainsel,#swapView #chainStatus,#swapView .gaswarn{grid-column:1/-1}
+    #swapView .tokenbox,#swapView .swapflip{grid-column:1}
+    #swapView .panel{grid-auto-flow:dense}
+    #swapView label[for=sSlippage]{grid-column:2;margin-top:0}
+    #swapView #sSlippage{grid-column:2}
+    #swapView #swapQuotePanel{grid-column:2}
+    #swapView #swapQuoteLine{grid-column:2}
+    #swapView .panel>.warn{grid-column:2}
+    #swapView #swapSteps{grid-column:1}
+    #swapView #swapQuoteBtn,#swapView #swapApproveBtn,#swapView #swapBtn,
+    #swapView #swapStatus{grid-column:1}
+    #profileView .panel:has(#profResult:not(.hidden)){display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);
+      column-gap:20px;align-items:start}
+    #profileView .panel>label,#profileView #profAddress,#profileView .panel>.btns,
+    #profileView #profStatus{grid-column:1}
+    #profileView #profResult{grid-column:2;grid-row:1/span 4}
+    #profileView #profResult.hidden{display:none !important}
+    .safety ul{display:grid;grid-template-columns:1fr 1fr;column-gap:26px}
+    .walletgrid{grid-template-columns:repeat(3,1fr)}
+  }
+  /* Modal scroll-lock: background must not move behind token search */
+  body.modal-open{overflow:hidden !important;touch-action:none}
+  .pickerbackdrop{overscroll-behavior:contain;touch-action:none}
+  .picker{overscroll-behavior:contain;touch-action:auto;border-radius:24px;box-shadow:0 24px 70px rgba(0,0,0,.35)}
+  .picker .plist{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-gutter:stable}
+  /* Uniswap-like centered swap card inside the wide page */
+  #swapView .eyebrow,#swapView h1,#swapView .sub{text-align:center;margin-left:auto;margin-right:auto}
+  #swapView .panel{max-width:520px;margin-left:auto;margin-right:auto;border-radius:24px;padding:16px}
+  @media (min-width:900px){
+    #swapView .panel{display:block}
+    #swapView .panel>*{grid-column:auto !important}
+  }
+  .scorewrap{display:flex;align-items:center;gap:16px;margin-top:16px;background:rgba(255,255,255,.14);border-radius:18px;padding:14px;text-align:left}
+  .scorering{--pct:0;width:92px;height:92px;flex:0 0 auto;border-radius:50%;display:grid;place-items:center;
+    background:conic-gradient(#fff calc(var(--pct)*1%),rgba(255,255,255,.25) 0)}
+  .scorering>div{width:72px;height:72px;border-radius:50%;background:#0b5cff;display:grid;place-items:center;text-align:center;font-weight:900;line-height:1}
+  .scorering b{font-size:26px}.scorering span{font-size:10px;opacity:.9}
+  .scorebar{height:9px;background:rgba(255,255,255,.25);border-radius:99px;overflow:hidden;margin:8px 0}
+  .scorebar i{display:block;height:100%;background:#fff;border-radius:99px}
+  .scorebreak{font-size:12.5px;line-height:1.55;font-weight:650;opacity:.96}
+  @media (max-width:899px){
+    body{padding:10px 12px 18px}
+    h1{font-size:24px}
+    .picker{width:94vw;max-height:90vh;padding:13px}
+    .tabs button{font-size:12.5px}
+  }
 </style>
 </head>
 <body>
@@ -575,7 +684,7 @@ var CONFIG = {
           <input id="sToAmount" type="text" readonly placeholder="—" aria-label="Estimated amount you receive">
         </div>
       </div>
-      <div class="picker hidden" id="tokenPicker">
+      <div class="pickerbackdrop hidden" id="tokenPickerBackdrop"><div class="picker" id="tokenPicker" role="dialog" aria-modal="true" aria-label="Choose a token">
         <label for="sTokenSearch" id="tokenPickerTitle">Choose a token</label>
         <input id="sTokenSearch" type="text" autocapitalize="none" spellcheck="false" placeholder="Search name, symbol or paste contract address…">
         <div class="popchips" id="sPopularChips" aria-label="Popular tokens"></div>
@@ -583,8 +692,8 @@ var CONFIG = {
         <p class="pcount" id="sTokenCount"></p>
         <p class="trustlegend">👍 blue badge = verified — on Uniswap's own token list (the same legit coins Uniswap marks) · ✓ = listed on the CoinGecko Base list · ⚠️ = unknown, check the address yourself. Prices, volume, liquidity and market cap under coins come from DexScreener. A badge shows the address is known/listed — it is not an official endorsement or a safety guarantee.</p>
         <div class="plist" id="sTokenList"></div>
-        <div class="btns"><button class="ghost wide" id="tokenPickerClose" type="button">Close</button></div>
-      </div>
+        <div class="btns"><button class="ghost wide" id="tokenPickerClose" type="button">Close ✕</button></div>
+      </div></div>
 
       <div class="gaswarn hidden" id="swapGasWarn">⛽ You need a little ETH on Base for gas. Your ETH balance is 0, so no transaction can go through yet. Send a small amount of ETH (on Base) to your wallet first.</div>
 
@@ -631,10 +740,22 @@ var CONFIG = {
           <div id="profAddrLine" style="font-weight:800;word-break:break-all"></div>
           <div class="ptotal" id="profTotal">$0.00</div>
           <div id="profLabel" style="font-weight:800"></div>
+          <div class="scorewrap">
+            <div class="scorering" id="profScoreRing"><div><div><b id="profScore">—</b><br><span>/ 100</span></div></div></div>
+            <div style="flex:1;min-width:0">
+              <div style="font-weight:900;font-size:18px">Base Score · <span id="profTier">—</span></div>
+              <div class="scorebar"><i id="profScoreBar" style="width:0%"></i></div>
+              <div class="scorebreak" id="profScoreBreak"></div>
+              <div class="scorebreak" style="opacity:.85">Score tier from this wallet's own onchain activity — not a global rank or top-% percentile.</div>
+            </div>
+          </div>
           <div class="profgrid">
             <div class="profstat"><b id="profTx">—</b><span>Transactions sent</span></div>
             <div class="profstat"><b id="profTokens">—</b><span>Tokens held</span></div>
             <div class="profstat"><b id="profEth">—</b><span>ETH balance</span></div>
+            <div class="profstat" id="profNftStat" style="display:none"><b id="profNfts">—</b><span>NFTs held</span></div>
+            <div class="profstat" id="profTxTotalStat" style="display:none"><b id="profTxTotal">—</b><span>Total transactions</span></div>
+            <div class="profstat" id="profTransfersStat" style="display:none"><b id="profTransfers">—</b><span>Token transfers</span></div>
           </div>
           <p id="profExtra" style="margin:12px 0 0;font-weight:700"></p>
         </div>
@@ -4270,9 +4391,24 @@ var qrcode = function() {
       });
     }catch(e){ /* market data is decoration; ignore */ }
   }
+  var pickerScrollY = 0;
+  function lockBodyScroll(){
+    pickerScrollY = window.scrollY || 0;
+    var bar = window.innerWidth - document.documentElement.clientWidth;
+    if(bar > 0) document.body.style.paddingRight = bar + "px";
+    document.body.classList.add("modal-open");
+  }
+  function unlockBodyScroll(){
+    document.body.classList.remove("modal-open");
+    document.body.style.paddingRight = "";
+  }
+  function closePicker(){
+    $("tokenPickerBackdrop").classList.add("hidden");
+    unlockBodyScroll();
+  }
   function pickToken(picked){
     if(pickerSide === "from") swapFrom = picked; else swapTo = picked;
-    $("tokenPicker").classList.add("hidden");
+    closePicker();
     var trustNote = tokenTrust(picked) === "verified" ? " 👍 Verified — on Uniswap's token list."
       : tokenTrust(picked) === "listed" ? " ✓ Listed on CoinGecko (known address, still check before big swaps)."
       : " ⚠️ Unknown token — check the contract address carefully.";
@@ -4282,7 +4418,8 @@ var qrcode = function() {
   function openPicker(side){
     pickerSide = side;
     renderPopularChips();
-    $("tokenPicker").classList.remove("hidden");
+    $("tokenPickerBackdrop").classList.remove("hidden");
+    lockBodyScroll();
     $("tokenPickerTitle").textContent = side === "from" ? "You pay — choose a token" : "You receive — choose a token";
     $("sTokenSearch").value = "";
     renderTokenResults();
@@ -4292,10 +4429,21 @@ var qrcode = function() {
   $("sFromBtn").addEventListener("click", function(){ openPicker("from"); });
   $("sToBtn").addEventListener("click", function(){ openPicker("to"); });
   $("tokenPickerClose").addEventListener("click", function(){
-    $("tokenPicker").classList.add("hidden");
+    closePicker();
     show($("swapStatus"),"info","Token picker closed. Tap a token button above to change it, then get a quote.");
   });
+  $("tokenPickerBackdrop").addEventListener("click", function(ev){
+    if(ev.target === this) closePicker();
+  });
+  document.addEventListener("keydown", function(ev){
+    if(ev.key === "Escape" && !$("tokenPickerBackdrop").classList.contains("hidden")) closePicker();
+  });
   $("sTokenSearch").addEventListener("input", renderTokenResults);
+  ["wheel","touchmove"].forEach(function(evt){
+    $("tokenPickerBackdrop").addEventListener(evt, function(ev){
+      if(!ev.target.closest || !ev.target.closest(".plist")) ev.preventDefault();
+    }, { passive:false });
+  });
   function onTokensChanged(msg){
     renderSwapButtons();
     $("sToAmount").value = ""; lastQuote = null; swapAllowance = null;
@@ -4995,6 +5143,19 @@ var qrcode = function() {
     if(tx > 0) return "👋 Started on Base";
     return "👀 Watching Base";
   }
+  function profScore(tx, tokensHeld, totalUsd, ethBal){
+    tx = Math.max(0, Number(tx)||0); tokensHeld = Math.max(0, Number(tokensHeld)||0);
+    totalUsd = Math.max(0, Number(totalUsd)||0); ethBal = Math.max(0, Number(ethBal)||0);
+    var activity = Math.min(40, 40 * Math.log10(1+tx) / 3);          /* 1,000 tx = full */
+    var diversity = Math.min(20, tokensHeld / 10 * 20);               /* 10 tokens = full */
+    var portfolio = Math.min(25, 25 * Math.log10(1+totalUsd) / 4);   /* $10,000 = full */
+    var gasReady = ethBal >= 0.001 ? 15 : 15 * ethBal / 0.001;       /* 0.001 ETH = full */
+    var parts = { activity:activity, diversity:diversity, portfolio:portfolio, gasReady:gasReady };
+    var score = Math.max(0, Math.min(100, Math.round(activity+diversity+portfolio+gasReady)));
+    var tier = score>=80 ? "🏆 Elite tier" : score>=60 ? "🔥 Power tier" : score>=40 ? "💪 Active tier"
+      : score>=20 ? "🌱 Starter tier" : "👋 New tier";
+    return { score:score, tier:tier, parts:parts };
+  }
   async function profRpcBatch(calls){
     var lastErr = null;
     for(var r=0;r<PROF_RPCS.length;r++){
@@ -5031,8 +5192,14 @@ var qrcode = function() {
   async function profExtra(addr){
     /* NFT count / first tx via Blockscout; graceful hide if blocked. */
     var out = {};
+    async function fetchT(url){
+      var ctl = ("AbortController" in window) ? new AbortController() : null;
+      var timer = ctl ? setTimeout(function(){ ctl.abort(); }, 6000) : null;
+      try{ return await fetch(url, ctl ? { signal:ctl.signal } : undefined); }
+      finally{ if(timer) clearTimeout(timer); }
+    }
     try{
-      var res = await fetch("https://base.blockscout.com/api/v2/addresses/" + addr + "/counters");
+      var res = await fetchT("https://base.blockscout.com/api/v2/addresses/" + addr + "/counters");
       if(res.ok){
         var j = await res.json();
         if(j && j.transactions_count != null) out.txTotal = Number(j.transactions_count);
@@ -5040,7 +5207,7 @@ var qrcode = function() {
       }
     }catch(e){}
     try{
-      var r2 = await fetch("https://base.blockscout.com/api/v2/addresses/" + addr + "/nft?type=ERC-721%2CERC-1155");
+      var r2 = await fetchT("https://base.blockscout.com/api/v2/addresses/" + addr + "/nft?type=ERC-721%2CERC-1155");
       if(r2.ok){
         var j2 = await r2.json();
         if(j2 && Array.isArray(j2.items)) out.nfts = j2.items.length + (j2.next_page_params ? "+" : "");
@@ -5089,7 +5256,9 @@ var qrcode = function() {
       var ethValue = ethBal * ethPrice;
       var total = ethValue + held.reduce(function(s,h){ return s + h.value; }, 0);
       var extra = await profExtra(addr);
-      profData = { addr:addr, ethBal:ethBal, ethValue:ethValue, tx:txCount, held:held, total:total, extra:extra };
+      var scored = profScore(txCount, held.length, total, ethBal);
+      profData = { addr:addr, ethBal:ethBal, ethValue:ethValue, tx:txCount, held:held, total:total, extra:extra,
+        score:scored.score, tier:scored.tier, scoreParts:scored.parts };
       $("profResult").classList.remove("hidden");
       $("profAddrLine").textContent = shortAddress(addr) + " · Base";
       $("profTotal").textContent = "$" + total.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -5102,6 +5271,23 @@ var qrcode = function() {
       if(extra.nfts != null) bits.push(extra.nfts + " NFTs");
       if(extra.tokenTransfers != null && isFinite(extra.tokenTransfers)) bits.push(extra.tokenTransfers.toLocaleString() + " token transfers");
       $("profExtra").textContent = bits.join(" · ");
+      $("profScore").textContent = scored.score;
+      $("profTier").textContent = scored.tier;
+      $("profScoreRing").style.setProperty("--pct", scored.score);
+      $("profScoreBar").style.width = scored.score + "%";
+      $("profScoreBreak").textContent =
+        "Activity " + Math.round(scored.parts.activity) + "/40 · Tokens " + Math.round(scored.parts.diversity) +
+        "/20 · Portfolio " + Math.round(scored.parts.portfolio) + "/25 · Gas-ready " + Math.round(scored.parts.gasReady) + "/15";
+      var showStat = function(id, valId, val){
+        var el = $(id);
+        if(val == null || val === ""){ el.style.display = "none"; }
+        else { el.style.display = ""; $(valId).textContent = val; }
+      };
+      showStat("profNftStat","profNfts", extra.nfts != null ? extra.nfts : null);
+      showStat("profTxTotalStat","profTxTotal",
+        (extra.txTotal != null && isFinite(extra.txTotal)) ? extra.txTotal.toLocaleString() : null);
+      showStat("profTransfersStat","profTransfers",
+        (extra.tokenTransfers != null && isFinite(extra.tokenTransfers)) ? extra.tokenTransfers.toLocaleString() : null);
       $("profScanLink").href = "https://basescan.org/address/" + addr;
       var rows = "";
       if(ethBal > 0){
@@ -5137,6 +5323,8 @@ var qrcode = function() {
       "\n💰 Portfolio: $" + profData.total.toFixed(2) +
       "\n🔁 " + profData.tx + " transactions sent on Base" +
       "\n🪙 " + profData.held.length + " tokens held" +
+      "\n⭐ Base Score: " + profData.score + "/100 (" + profData.tier + ")" +
+      (profData.extra && profData.extra.nfts != null ? "\n🖼️ " + profData.extra.nfts + " NFTs" : "") +
       "\nCheck yours: " + location.href.split("#")[0].split("?")[0];
     show($("profStatus"), await copyText(text) ? "ok" : "info", "✅ Share text copied — paste it on X.");
   });
@@ -5154,7 +5342,9 @@ var qrcode = function() {
     x.font = "800 40px system-ui,sans-serif"; x.fillText(profLabel(profData.tx, profData.held.length), 60, 410);
     x.font = "700 36px system-ui,sans-serif";
     x.fillText(profData.tx + " transactions · " + profData.held.length + " tokens held · " + profFmtAmt(profData.ethBal) + " ETH", 60, 490);
-    x.font = "700 30px system-ui,sans-serif"; x.fillText("Buckme on Base — Pay · Claim · Swap", 60, 570);
+    x.font = "900 44px system-ui,sans-serif";
+    x.fillText("⭐ Base Score " + profData.score + "/100 · " + profData.tier, 60, 545);
+    x.font = "700 28px system-ui,sans-serif"; x.fillText("Buckme on Base — Pay · Claim · Swap · Profile", 60, 600);
     var a = document.createElement("a");
     a.href = c.toDataURL("image/png"); a.download = "base-profile.png"; a.click();
   });
