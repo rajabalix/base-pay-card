@@ -33,7 +33,7 @@ var CONFIG = {
   REOWN_PROJECT_ID: "",
   /* Claim Link contract (DEPLOY_GUIDE.md). Empty = "coming soon" mode.
      Testnet: CLAIM_CHAIN_ID 84532 + testnet USDC below. Mainnet: 8453 + "". */
-  CLAIM_CONTRACT: "",
+  CLAIM_CONTRACT: "0xf5dD177d4FF34767E6aD7514E0566aA9A3d2BA2C",
   CLAIM_CHAIN_ID: 8453,
   CLAIM_USDC: "",
   /* Swap fee (optional): set bps (50 = 0.5%) + YOUR wallet to earn on swaps.
@@ -414,8 +414,9 @@ var CONFIG = {
     </section>
     <section class="panel" id="claimRedeemPanel">
       <h2 style="font-size:17px">Claim USDC</h2>
-      <p class="hint" id="claimRedeemHint">Opened a claim link? Connect your wallet and claim — the USDC goes straight to your wallet. You pay a tiny gas fee in ETH on Base.</p>
-      <div class="btns"><button class="primary wide" id="claimRedeemBtn" type="button">Claim to my wallet</button></div>
+      <p class="hint" id="claimRedeemHint">Opened a claim link? Claiming takes <b>two small steps</b> so nobody can steal the claim by copying it: <b>Step 1</b> locks your claim to your wallet (nothing is revealed), wait a few seconds, then <b>Step 2</b> collects the USDC. You pay a tiny gas fee in ETH on Base for each step. Use the same wallet and browser for both steps.</p>
+      <div class="btns"><button class="primary wide" id="claimCommitBtn" type="button">Step 1 — Lock my claim</button></div>
+      <div class="btns"><button class="dark wide" id="claimRevealBtn" type="button">Step 2 — Collect USDC</button></div>
       <div class="status" id="claimRedeemStatus"></div>
     </section>
     <section class="panel">
@@ -742,7 +743,20 @@ function encodeApprove(spender, units){
 function encodeCreateLink(linkId, units, expiry){
   return "0x0aeb9795" + pad32(linkId) + pad32(units.toString(16)) + pad32(BigInt(expiry).toString(16));
 }
-function encodeClaim(secret){ return "0xbd66528a" + pad32(secret); }
+/* Commit-reveal claim (contract v2): commitment binds chain + contract +
+   claimer + link + private salt, so a secret copied from a pending claim
+   transaction cannot be front-run. abi.encode = five 32-byte words. */
+function claimCommitment(chainId, contract, claimer, linkId, salt){
+  return keccak256Hex(
+    pad32(BigInt(chainId).toString(16)) +
+    pad32(String(contract).toLowerCase()) +
+    pad32(String(claimer).toLowerCase()) +
+    pad32(linkId) + pad32(salt));
+}
+function encodeCommitClaim(commitment){ return "0xefc38947" + pad32(commitment); }
+function encodeRevealClaim(secret, salt){
+  return "0xf52e2dcc" + pad32(secret) + pad32(salt);
+}
 function encodeRefund(linkId){ return "0x7249fbb6" + pad32(linkId); }
 
 /* Swap tokens on Base mainnet — addresses verified onchain (symbol/decimals)
@@ -3496,7 +3510,7 @@ var qrcode = function() {
     ["claimSoonBadge","claimSoonBadge2"].forEach(function(id){ var b=$(id); if(b) b.classList.add("hidden"); });
   }
   function claimNotReady(statusEl){
-    show(statusEl,"info","🎁 <b>Claim Link is coming soon.</b> The escrow contract is built and tested, but the owner still has to deploy it (testnet first — see DEPLOY_GUIDE.md) and paste its address into CONFIG.CLAIM_CONTRACT. Until then no money can be loaded, so nothing is at risk. The Pay Card and Swap tabs already work.");
+    show(statusEl,"info","🎁 <b>Claim Link is coming soon.</b> The escrow contract is built and tested, but the owner still has to deploy it on Base mainnet (see DEPLOY_GUIDE.md) and paste its address into CONFIG.CLAIM_CONTRACT. Until then no money can be loaded, so nothing is at risk. The Pay Card and Swap tabs already work.");
   }
   var createdClaimLink = "";
   $("claimCreateBtn").addEventListener("click", async function(){
@@ -3557,26 +3571,88 @@ var qrcode = function() {
   var claimSecretFromUrl = parseClaimSecret(location.hash);
   if(claimSecretFromUrl){
     showTab("claim");
-    $("claimRedeemHint").innerHTML = "🎁 <b>You opened a claim link.</b> Connect your wallet and claim — the USDC goes straight to your wallet. Only claim links from people you trust, and never share your private key or seed phrase.";
+    $("claimRedeemHint").innerHTML = "🎁 <b>You opened a claim link.</b> Tap <b>Step 1</b> to lock the claim to your wallet, wait a few seconds, then <b>Step 2</b> to collect. This two-step claim stops anyone copying your claim and stealing it. Only claim links from people you trust, and never share your private key or seed phrase.";
   }
-  $("claimRedeemBtn").addEventListener("click", async function(){
+  /* Two-step commit-reveal claim. The salt never leaves this device until
+     reveal; it is kept in localStorage so a page refresh between steps
+     does not lose the claim. */
+  var claimSaltKey = function(account){
+    return "claimSalt:" + claimLinkId(claimSecretFromUrl) + ":" + String(account).toLowerCase();
+  };
+  function storedClaimSalt(account){
+    try{ return localStorage.getItem(claimSaltKey(account)); }catch(e){ return null; }
+  }
+  function storeClaimSalt(account, salt){
+    try{ localStorage.setItem(claimSaltKey(account), salt); }catch(e){}
+  }
+  function clearClaimSalt(account){
+    try{ localStorage.removeItem(claimSaltKey(account)); }catch(e){}
+  }
+  function randomSalt(){
+    var b = new Uint8Array(32); crypto.getRandomValues(b);
+    return "0x" + Array.from(b).map(function(x){return x.toString(16).padStart(2,"0");}).join("");
+  }
+  async function claimConnect(st, cfg){
+    if(!isRealAddress(cfg.contract)){ claimNotReady(st); return null; }
+    if(!claimSecretFromUrl){ show(st,"err","This page was not opened from a claim link, so there is nothing to claim here. Open the full claim link someone sent you (it ends with #claim=…)."); return null; }
+    show(st,"info","Connecting your wallet…");
+    var conn = await connectInjected(st); if(!conn) return null;
+    await ensureChain(conn.eth, cfg.chainId);
+    return conn;
+  }
+  $("claimCommitBtn").addEventListener("click", async function(){
     var st = $("claimRedeemStatus"), btn = this, cfg = claimConfig();
-    if(!isRealAddress(cfg.contract)){ claimNotReady(st); return; }
-    if(!claimSecretFromUrl){ show(st,"err","This page was not opened from a claim link, so there is nothing to claim here. Open the full claim link someone sent you (it ends with #claim=…)."); return; }
     btn.disabled = true;
     try{
-      show(st,"info","Connecting your wallet…");
-      var conn = await connectInjected(st); if(!conn){ btn.disabled=false; return; }
-      await ensureChain(conn.eth, cfg.chainId);
-      show(st,"info","Confirm the claim in your wallet. You pay a tiny gas fee; the USDC comes to " + esc(shortAddress(conn.account)) + ".");
+      var conn = await claimConnect(st, cfg); if(!conn){ btn.disabled=false; return; }
+      var salt = storedClaimSalt(conn.account);
+      if(!salt){ salt = randomSalt(); storeClaimSalt(conn.account, salt); }
+      var commitment = claimCommitment(cfg.chainId, cfg.contract, conn.account,
+                                       claimLinkId(claimSecretFromUrl), salt);
+      show(st,"info","Step 1: confirm in your wallet. This locks the claim to <b>" + esc(shortAddress(conn.account)) + "</b> without revealing the link secret.");
       var tx = await conn.eth.request({ method:"eth_sendTransaction", params:[{
         from:conn.account, to:cfg.contract, value:"0x0",
-        data: appendBuilderSuffix(encodeClaim(claimSecretFromUrl), CONFIG.BUILDER_CODE)
+        data: appendBuilderSuffix(encodeCommitClaim(commitment), CONFIG.BUILDER_CODE)
       }]});
-      show(st,"info","Claim sent, waiting to confirm…");
+      show(st,"info","Step 1 sent, waiting to confirm…");
+      var receipt = await waitReceipt(conn.eth, tx);
+      var commitBlock = parseInt(receipt.blockNumber, 16);
+      show(st,"info","✅ Step 1 locked in block " + commitBlock + ". Waiting about 2 blocks (a few seconds) so nobody can copy your claim…");
+      for(var i=0;i<30;i++){
+        await new Promise(function(r){ setTimeout(r,2000); });
+        var bn = null;
+        try{ bn = parseInt(await conn.eth.request({ method:"eth_blockNumber" }), 16); }catch(e){}
+        if(bn !== null && bn >= commitBlock + 2) break;
+        if(bn !== null) show(st,"info","✅ Step 1 locked. Waiting for 2 blocks… now at block " + bn + ", ready at " + (commitBlock + 2) + ".");
+      }
+      show(st,"ok","✅ <b>Ready.</b> Now tap <b>Step 2 — Collect USDC</b> with the same wallet.");
+    }catch(e){
+      show(st,"err","❌ " + esc(plainError(e)) + " If you already did Step 1 with this wallet, just tap Step 2.");
+    }
+    btn.disabled = false;
+  });
+  $("claimRevealBtn").addEventListener("click", async function(){
+    var st = $("claimRedeemStatus"), btn = this, cfg = claimConfig();
+    btn.disabled = true;
+    try{
+      var conn = await claimConnect(st, cfg); if(!conn){ btn.disabled=false; return; }
+      var salt = storedClaimSalt(conn.account);
+      if(!salt){
+        show(st,"err","Step 1 has not been done with this wallet in this browser yet. Tap <b>Step 1 — Lock my claim</b> first, wait a few seconds, then Step 2. (If you did Step 1 in another browser or wallet, finish there — the lock belongs to that wallet.)");
+        btn.disabled = false; return;
+      }
+      show(st,"info","Step 2: confirm in your wallet. You pay a tiny gas fee; the USDC comes to <b>" + esc(shortAddress(conn.account)) + "</b>.");
+      var tx = await conn.eth.request({ method:"eth_sendTransaction", params:[{
+        from:conn.account, to:cfg.contract, value:"0x0",
+        data: appendBuilderSuffix(encodeRevealClaim(claimSecretFromUrl, salt), CONFIG.BUILDER_CODE)
+      }]});
+      show(st,"info","Collecting, waiting to confirm…");
       await waitReceipt(conn.eth, tx);
+      clearClaimSalt(conn.account);
       show(st,"ok","✅ Claimed! The USDC is in your wallet. This link is now used up.");
-    }catch(e){ show(st,"err","❌ " + esc(plainError(e)) + " If it says already settled or expired, the link was already claimed or refunded."); }
+    }catch(e){
+      show(st,"err","❌ " + esc(plainError(e)) + " If it says too young, wait a few seconds and tap Step 2 again. If already settled or expired, the link was already claimed or refunded.");
+    }
     btn.disabled = false;
   });
   $("claimRefundBtn").addEventListener("click", async function(){
