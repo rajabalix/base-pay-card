@@ -701,13 +701,15 @@ var CONFIG = {
     <section class="panel" id="claimRedeemPanel">
       <h2 style="font-size:17px">Claim USDC</h2>
       <ol class="claimsteps hidden" id="claimSteps">
-        <li><span><b>Connect your wallet</b> — tap Step 1 below and your wallet will open. Connecting only shares your address.</span></li>
+        <li><span><b>Connect your wallet</b> — tap your wallet's name below and this page opens inside that wallet app (on a computer, tap the wallet found in your browser). Connecting only shares your address.</span></li>
         <li><span><b>Tap “Step 1 — Lock my claim”</b> and confirm in your wallet. Small gas fee in ETH on Base.</span></li>
         <li><span><b>Wait a few seconds</b> — this page tells you when you are ready.</span></li>
         <li><span><b>Tap “Step 2 — Collect USDC”</b> and confirm. The money lands in your wallet. 🎉</span></li>
       </ol>
       <p class="hint hidden" id="claimSameWallet">⚠️ Use the <b>same wallet and same browser</b> for both steps. You need a tiny bit of ETH on Base for gas. Never share your private key or seed phrase — nobody needs it to pay you.</p>
       <p class="hint" id="claimRedeemHint">Opened a claim link? Claiming takes <b>two small steps</b> so nobody can steal the claim by copying it: <b>Step 1</b> locks your claim to your wallet (nothing is revealed), wait a few seconds, then <b>Step 2</b> collects the USDC. You pay a tiny gas fee in ETH on Base for each step. Use the same wallet and browser for both steps.</p>
+      <p class="hint" id="claimWalletHint">📱 <b>On phone Chrome?</b> Tap your wallet's name — this page (with your claim link) will open inside that wallet app, then do Step 1 and Step 2 there.</p>
+      <div id="claimWalletPicker"></div>
       <div class="btns"><button class="primary wide" id="claimCommitBtn" type="button">Step 1 — Lock my claim</button></div>
       <div class="btns"><button class="dark wide" id="claimRevealBtn" type="button">Step 2 — Collect USDC</button></div>
       <div class="status" id="claimRedeemStatus"></div>
@@ -1074,11 +1076,19 @@ function isLocalPage(protocol, hostname){
 }
 /* Documented wallet-app links that reopen an ONLINE page inside the wallet's
    own browser, where that wallet is injected and the normal flow continues.
-   Returns null where there is no link we trust (Rabby, OKX) — those buttons
-   give instructions and copy the link instead of sending people to a dead end.
-   MetaMask takes host+path+query after /dapp/; Coinbase and Trust take the
-   whole page URL, encoded, so payment parameters survive. Trust coin_id=60
-   is its Ethereum-family id; the page itself then switches the wallet to Base. */
+   Returns null where there is no link we trust (Rabby — no verified mobile
+   browse link found) — that button copies the link with instructions instead
+   of sending people to a dead end. MetaMask takes host+path+query+fragment
+   after /dapp/; Coinbase and Trust take the whole page URL, encoded, so
+   payment parameters and the #claim= secret survive. Trust coin_id=60 is
+   its Ethereum-family id; the page itself then switches the wallet to Base.
+   OKX: its okx://wallet/dapp/url?dappUrl= scheme wrapped in OKX's own https
+   download universal link, so an installed app opens and a missing app
+   lands on OKX's download page instead of a dead end. */
+function isMobileBrowser(){
+  var ua = (typeof navigator !== "undefined" && navigator.userAgent) || "";
+  return /Android|iPhone|iPad|iPod|Mobile/i.test(ua);
+}
 function buildWalletDeepLink(wallet, pageUrl){
   var u;
   try{ u = new URL(pageUrl); }catch(e){ return null; }
@@ -1090,6 +1100,9 @@ function buildWalletDeepLink(wallet, pageUrl){
     return "https://go.cb-w.com/dapp?cb_url=" + encodeURIComponent(u.href);
   if(wallet === "trust")
     return "https://link.trustwallet.com/open_url?coin_id=60&url=" + encodeURIComponent(u.href);
+  if(wallet === "okx")
+    return "https://www.okx.com/download?deeplink=" +
+      encodeURIComponent("okx://wallet/dapp/url?dappUrl=" + encodeURIComponent(u.href));
   return null;
 }
 function initials(name){
@@ -3873,7 +3886,8 @@ var qrcode = function() {
         ? "All wallets — QR connect" : "Free setup needed (owner)";
       else if(w.id === "other") sub = cfg.mode === "pay" ? "Copy address instead" : "Paste address instead";
       else if(LOCAL_MODE) sub = "App opens once site is online";
-      else if(buildWalletDeepLink(w.id, "https://example.com/")) sub = "Open this page in the app";
+      else if(buildWalletDeepLink(w.id, "https://example.com/"))
+        sub = isMobileBrowser() ? "Open in " + w.name + " app" : "Open this page in the app";
       else sub = "Copy link for its browser";
 
       var b = document.createElement("button");
@@ -3970,25 +3984,28 @@ var qrcode = function() {
         return;
       }
 
-      /* 3. A different wallet is in this browser: do not pretend. */
+      /* 3. Online, this wallet not injected here: on a phone, tapping the
+         wallet name opens this exact page inside that wallet app (the
+         deep link carries query + #claim= fragment). This runs even if a
+         different wallet was found — the person tapped THIS wallet.
+         Desktop keeps the honest "we found X instead" message below. */
+      var page = cfg.pageUrl ? cfg.pageUrl() : null;
+      var link = page ? buildWalletDeepLink(w.id, page) : null;
       var names = foundWalletNames();
+      if(link && (isMobileBrowser() || !names.length)){
+        show(st,"info","Opening <b>" + esc(w.name) + "</b>… this page will reopen inside the " + esc(w.name) +
+          " app with your wallet ready. If the app does not open, it may not be installed on this device — come back and " +
+          (cfg.mode === "pay" ? "use the QR or copy the address below." : "use WalletConnect or copy the link instead."));
+        location.href = link;
+        return;
+      }
       if(names.length){
         show(st,"info","<b>" + esc(w.name) + "</b> was not found in this browser. We found <b>" + esc(names.join(", ")) +
           "</b> — tap that button above, or open this page on your phone / in " + esc(w.name) + ". " +
           (cfg.mode === "pay" ? "The QR and copy-address options below also work." : "You can also just paste your address below."));
         return;
       }
-
-      /* 4. Online, no wallet here: trusted app link, or copy-link instructions. */
-      var page = cfg.pageUrl ? cfg.pageUrl() : null;
       if(!page){ show(st,"err","This page has no shareable online link yet."); return; }
-      var link = buildWalletDeepLink(w.id, page);
-      if(link){
-        show(st,"info","Opening <b>" + esc(w.name) + "</b>… If the app does not open, it may not be installed on this device — come back and " +
-          (cfg.mode === "pay" ? "use the QR or copy the address below." : "paste your address below."));
-        setTimeout(function(){ location.href = link; }, 450);
-        return;
-      }
       var ok = await copyText(page);
       show(st, ok ? "ok" : "info",
         (ok ? "✅ Link copied. " : "Copy this page's link from the address bar. ") +
@@ -4027,7 +4044,7 @@ var qrcode = function() {
   async function connectInjected(statusEl){
     var ps = injectedProviders();
     if(!ps.length){
-      show(statusEl,"err","No wallet found in this browser. Open this page inside your wallet app's browser (MetaMask, Coinbase Wallet, Rabby…), or install a wallet extension, then try again.");
+      show(statusEl,"err","No wallet found in this browser. On a phone, tap your wallet's name in the wallet list (MetaMask, Coinbase Wallet, OKX…) and this page will open inside that wallet app — or use WalletConnect. On a computer, install a wallet extension, then try again.");
       return null;
     }
     var eth = ps[0];
@@ -4213,9 +4230,32 @@ var qrcode = function() {
     var b = new Uint8Array(32); crypto.getRandomValues(b);
     return "0x" + Array.from(b).map(function(x){return x.toString(16).padStart(2,"0");}).join("");
   }
+  var claimConn = null; /* set by the claim wallet picker (injected or WalletConnect) */
+  renderWalletPicker({
+    mount: $("claimWalletPicker"), status: $("claimRedeemStatus"), mode: "connect",
+    pageUrl: function(){ return location.href; }, /* full URL so #claim= secret survives into the wallet app */
+    useProvider: async function(eth, label, button){
+      var st = $("claimRedeemStatus"); button.disabled = true;
+      try{
+        show(st,"info","Connecting <b>" + esc(label) + "</b>… this only shares your address, it cannot move money.");
+        var accounts = await eth.request({ method:"eth_requestAccounts" });
+        if(!accounts || !accounts[0]) throw { message:"No wallet account was selected." };
+        await ensureChain(eth, claimConfig().chainId);
+        claimConn = { eth:eth, account:accounts[0], label:label };
+        show(st,"ok","✅ Connected: <b>" + esc(shortAddress(accounts[0])) + "</b> via " + esc(label) +
+          " on Base. Now tap <b>Step 1 — Lock my claim</b> below, wait a few seconds, then Step 2.");
+      }catch(e){ show(st,"err","❌ " + esc(plainError(e))); }
+      button.disabled = false;
+    },
+    localNext: "👇 Open the live claim link to collect. On this laptop file there is no money to claim.",
+    otherAction: function(){
+      show($("claimRedeemStatus"),"info","Tap your wallet's name above (MetaMask, Coinbase Wallet, OKX…) and this page will open inside that wallet app with your claim link, or use WalletConnect. Claiming needs a connected wallet so the USDC can land in it.");
+    }
+  });
   async function claimConnect(st, cfg){
     if(!isRealAddress(cfg.contract)){ claimNotReady(st); return null; }
     if(!claimSecretFromUrl){ show(st,"err","This page was not opened from a claim link, so there is nothing to claim here. Open the full claim link someone sent you (it ends with #claim=…)."); return null; }
+    if(claimConn){ await ensureChain(claimConn.eth, cfg.chainId); return claimConn; }
     show(st,"info","Connecting your wallet…");
     var conn = await connectInjected(st); if(!conn) return null;
     await ensureChain(conn.eth, cfg.chainId);
@@ -4361,7 +4401,7 @@ var qrcode = function() {
   }
   renderWalletPicker({
     mount: $("swapWalletPicker"), status: $("swapConnStatus"), mode: "connect",
-    pageUrl: function(){ return location.href.split("#")[0]; },
+    pageUrl: function(){ return location.href; }, /* full URL: query + #claim= fragment must survive into the wallet app */
     useProvider: async function(eth, label, button){
       var st = $("swapConnStatus"); button.disabled = true;
       try{
@@ -4376,7 +4416,7 @@ var qrcode = function() {
     },
     localNext: "👇 Open the live site to connect a wallet and swap. On this laptop file you can still look at the tokens, but balances and swaps need the online page.",
     otherAction: function(){
-      show($("swapConnStatus"),"info","Open this page inside your wallet app's browser (MetaMask, Coinbase Wallet, Rabby, OKX…) and tap Connect wallet there — your wallet will be found automatically. Swapping needs a connected wallet; there is no paste-address route for a swap.");
+      show($("swapConnStatus"),"info","Tap your wallet's name above (MetaMask, Coinbase Wallet, OKX…) and this page will open inside that wallet app, or use WalletConnect. Swapping needs a connected wallet; there is no paste-address route for a swap.");
     }
   });
   $("swapConnectBtn").addEventListener("click", function(){
@@ -5804,6 +5844,7 @@ var qrcode = function() {
   }
   function gameFlap(){ if(game.state === "playing") game.vel = -8.6; }
   function gameTabChanged(name){
+    if(typeof game === "undefined" || !game) return; /* claim-link boot calls showTab before game init */
     if(name === "game"){
       gameDraw(); gameRefreshUI();
       if(game.state === "playing" && !game.raf){ game.lastTs = 0; game.raf = gameRequestFrame(gameStep); }
@@ -5826,7 +5867,7 @@ var qrcode = function() {
 
   renderWalletPicker({
     mount: $("gameWalletPicker"), status: $("gamePayStatus"), mode: "connect",
-    pageUrl: function(){ return location.href.split("#")[0]; },
+    pageUrl: function(){ return location.href; }, /* full URL: query + #claim= fragment must survive into the wallet app */
     useProvider: async function(eth, label, button){
       var st = $("gamePayStatus"); button.disabled = true;
       try{
@@ -5846,7 +5887,7 @@ var qrcode = function() {
     },
     localNext: "👇 Open the live site to connect a wallet and pay the play fee. The free try works right here.",
     otherAction: function(){
-      show($("gamePayStatus"),"info","Open this page inside your wallet app's browser (MetaMask, Coinbase Wallet, Rabby, OKX…) and tap a fee there — your wallet will be found automatically. Paying the fee needs a connected wallet.");
+      show($("gamePayStatus"),"info","Tap your wallet's name above (MetaMask, Coinbase Wallet, OKX…) and this page will open inside that wallet app, or use WalletConnect. Paying the fee needs a connected wallet.");
     }
   });
 
