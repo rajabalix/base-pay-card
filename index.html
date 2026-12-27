@@ -30,7 +30,7 @@
    ============================================================ */
 var CONFIG = {
   BUILDER_CODE: "bc_zfbo4ffp",
-  REOWN_PROJECT_ID: "",
+  REOWN_PROJECT_ID: "2c6ceee690168d28e660050da45ed4f5",
   /* Claim Link contract (DEPLOY_GUIDE.md). Empty = "coming soon" mode.
      Testnet: CLAIM_CHAIN_ID 84532 + testnet USDC below. Mainnet: 8453 + "". */
   CLAIM_CONTRACT: "0xf5dD177d4FF34767E6aD7514E0566aA9A3d2BA2C",
@@ -39,7 +39,11 @@ var CONFIG = {
   /* Swap fee (optional): set bps (50 = 0.5%) + YOUR wallet to earn on swaps.
      Both must be set; fee is shown to the user in the quote. */
   SWAP_FEE_BPS: 0,
-  SWAP_FEE_RECEIVER: ""
+  SWAP_FEE_RECEIVER: "",
+  /* Game tab: Flappy Bird play fee (0.1 / 1 / 5 / 10 USDC on Base) goes
+     straight to this wallet, wallet to wallet, no contract. Rajab:
+     confirm this is YOUR wallet before committing — change it here if not. */
+  GAME_FEE_WALLET: "0xE1A5d6D07fc16972648669D519fF29b432EA03D1"
 };
 </script>
 <style>
@@ -366,7 +370,7 @@ var CONFIG = {
   label{margin:10px 0 5px}
   input[type=text],input[type=number],input:not([type]),select{padding:10px 12px}
   button,.btn{padding:11px 14px}
-  .tabs{grid-template-columns:repeat(4,1fr);margin:8px 0 12px;padding:5px}
+  .tabs{grid-template-columns:repeat(5,1fr);margin:8px 0 12px;padding:5px}
   .tabs button{padding:9px 4px}
   footer{margin-top:16px}
   .warn,.status{margin-top:10px;padding:10px 12px}
@@ -412,20 +416,8 @@ var CONFIG = {
     #claimView .showapp{grid-column:1/-1}
     #claimView .panel{margin-top:0}
     #claimRefundPanel{grid-column:1/-1;margin-top:14px}
-    #swapView .panel{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);
-      column-gap:20px;align-items:start}
-    #swapView .swapconn,#swapView #swapWalletPicker,#swapView #swapConnStatus,
-    #swapView .chainsel,#swapView #chainStatus,#swapView .gaswarn{grid-column:1/-1}
-    #swapView .tokenbox,#swapView .swapflip{grid-column:1}
-    #swapView .panel{grid-auto-flow:dense}
-    #swapView label[for=sSlippage]{grid-column:2;margin-top:0}
-    #swapView #sSlippage{grid-column:2}
-    #swapView #swapQuotePanel{grid-column:2}
-    #swapView #swapQuoteLine{grid-column:2}
-    #swapView .panel>.warn{grid-column:2}
-    #swapView #swapSteps{grid-column:1}
-    #swapView #swapQuoteBtn,#swapView #swapApproveBtn,#swapView #swapBtn,
-    #swapView #swapStatus{grid-column:1}
+    #swapView .swapcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+      column-gap:24px;align-items:start}
     #profileView .panel:has(#profResult:not(.hidden)){display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);
       column-gap:20px;align-items:start}
     #profileView .panel>label,#profileView #profAddress,#profileView .panel>.btns,
@@ -440,13 +432,37 @@ var CONFIG = {
   .pickerbackdrop{overscroll-behavior:contain;touch-action:none}
   .picker{overscroll-behavior:contain;touch-action:auto;border-radius:24px;box-shadow:0 24px 70px rgba(0,0,0,.35)}
   .picker .plist{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-gutter:stable}
-  /* Uniswap-like centered swap card inside the wide page */
-  #swapView .eyebrow,#swapView h1,#swapView .sub{text-align:center;margin-left:auto;margin-right:auto}
-  #swapView .panel{max-width:520px;margin-left:auto;margin-right:auto;border-radius:24px;padding:16px}
-  @media (min-width:900px){
-    #swapView .panel{display:block}
-    #swapView .panel>*{grid-column:auto !important}
+  /* Swap: genuinely wide one-window layout — pay/receive left,
+     quote/fee details right, all visible without scrolling on desktop */
+  #swapView .panel{max-width:none;width:100%;border-radius:24px;padding:18px 20px}
+  #swapView .sub{max-width:none}
+  .swapcols{display:block}
+  .swapcol{min-width:0}
+  .swapcol h2{font-size:15px;margin:2px 0 10px}
+  #swapQuotePlaceholder{border:1.5px dashed var(--line);border-radius:16px;padding:18px 16px;
+    color:var(--muted);font-weight:650;font-size:13.5px;line-height:1.55;background:#fbfbff}
+  #swapQuotePlaceholder b{color:var(--ink)}
+  #swapView .quotepanel{margin-top:0}
+  #swapView .quotepanel .qrow b{word-break:break-all;text-align:right}
+  @media (max-width:899px){
+    .swapcol-right{margin-top:14px}
+    #swapQuotePlaceholder{padding:13px 14px}
   }
+  /* Profile activity (Basescan-style, only from real history data) */
+  .profgrid{grid-template-columns:repeat(3,1fr)}
+  .profstat b{font-size:17px;word-break:break-word}
+  .heatmapwrap{margin-top:16px;background:rgba(255,255,255,.14);border-radius:18px;padding:14px}
+  .heatmapwrap h3{margin:0 0 4px;font-size:15px}
+  .heatmapwrap p{margin:0 0 10px;font-size:12px;font-weight:650;opacity:.92}
+  .heatmap{display:grid;grid-template-rows:repeat(7,11px);grid-auto-flow:column;
+    grid-auto-columns:11px;gap:3px;overflow-x:auto;padding-bottom:4px}
+  .heatmap i{width:11px;height:11px;border-radius:3px;background:rgba(255,255,255,.18);display:block}
+  .heatmap i.l1{background:rgba(255,255,255,.45)}
+  .heatmap i.l2{background:rgba(255,255,255,.68)}
+  .heatmap i.l3{background:#fff}
+  .heatmap i.l4{background:#ffe066}
+  .heatlegend{font-size:11.5px;font-weight:700;opacity:.92;margin-top:6px}
+  @media (max-width:560px){.profgrid{grid-template-columns:1fr 1fr}}
   .scorewrap{display:flex;align-items:center;gap:16px;margin-top:16px;background:rgba(255,255,255,.14);border-radius:18px;padding:14px;text-align:left}
   .scorering{--pct:0;width:92px;height:92px;flex:0 0 auto;border-radius:50%;display:grid;place-items:center;
     background:conic-gradient(#fff calc(var(--pct)*1%),rgba(255,255,255,.25) 0)}
@@ -459,7 +475,71 @@ var CONFIG = {
     body{padding:10px 12px 18px}
     h1{font-size:24px}
     .picker{width:94vw;max-height:90vh;padding:13px}
-    .tabs button{font-size:12.5px}
+    .tabs button{font-size:11.5px;padding:9px 2px}
+  }
+  /* Game tab: Flappy Bird, drawn in code, Base-blue theme */
+  .gamecols{display:grid;grid-template-columns:minmax(0,460px) minmax(0,1fr);column-gap:24px;align-items:start}
+  .gamewrap{position:relative;width:100%;max-width:420px;margin:0 auto}
+  #gameCanvas{display:block;width:100%;height:auto;border-radius:20px;border:1.5px solid var(--line);
+    background:linear-gradient(180deg,#7dd3fc 0%,#bae6fd 55%,#dbeafe 100%);touch-action:none;cursor:pointer;
+    box-shadow:0 14px 34px rgba(0,0,255,.16)}
+  .gamescorebar{display:flex;gap:10px;justify-content:center;margin:12px 0 4px;font-weight:850}
+  .gamescorebar span{background:#f2f4ff;border:1.5px solid var(--line);border-radius:99px;padding:6px 16px;font-size:14px}
+  .feegrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+  .feebtn{padding:14px 4px;border-radius:16px;border:1.5px solid var(--line);background:#fff;
+    font-weight:900;font-size:16px;color:var(--ink);cursor:pointer}
+  .feebtn small{display:block;font-size:11px;font-weight:750;color:var(--muted);margin-top:2px}
+  .feebtn:hover{border-color:var(--blue)}
+  .feebtn:disabled{opacity:.55;cursor:wait}
+  .gamecopy{margin-top:14px;line-height:1.6}
+  @media (max-width:899px){.gamecols{display:block}.gamecol-right{margin-top:16px}}
+
+  /* ===== Swap compact one-window (Uniswap-like, 27 Dec) =====
+     Chain chips: one small line at top. Quote: tight rows, no page growth. */
+  #swapView .panel{padding:12px 16px 14px}
+  #swapView h1{font-size:24px}
+  #swapView .sub{font-size:13px;margin-bottom:8px}
+  #swapView .chainsel{display:flex;flex-wrap:nowrap;gap:5px;margin:0 0 8px;
+    overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px}
+  #swapView .chainsel::-webkit-scrollbar{display:none}
+  #swapView .chainchip{flex:0 0 auto;gap:4px;padding:3px 9px;font-size:11.5px;
+    font-weight:800;border-width:1px;line-height:1.5;white-space:nowrap}
+  #swapView .chainchip .cdot{width:11px;height:11px}
+  #swapView .chainchip .cdot:after{left:1.5px;right:1.5px;top:4.5px;height:2px}
+  #swapView .chainchip .soonTag{font-size:9px;padding:1px 5px;font-weight:850}
+  #swapView #chainStatus{margin:0 0 8px;padding:7px 10px;font-size:12.5px}
+  #swapView .swapconn{padding:7px 11px;margin-bottom:9px;border-radius:12px}
+  #swapView .swapconn .who{font-size:12.5px}
+  #swapView .swapconn .who small{font-size:11px}
+  #swapView .swapconn button{padding:7px 12px;font-size:12.5px}
+  #swapView .tokenbox{padding:9px 13px;border-radius:16px}
+  #swapView .tokenbox .tblabel{font-size:12.5px}
+  #swapView .tokenbox .row{margin-top:5px}
+  #swapView .tokenbox input{font-size:23px;padding:2px}
+  #swapView .swapflip{margin:-10px 0}
+  #swapView .swapflip button{width:34px;height:34px;border-radius:11px;font-size:16px;border-width:3px}
+  #swapView .steps2{margin-top:8px;gap:6px}
+  #swapView .steps2 .st{padding:5px 8px;font-size:12px;border-radius:10px}
+  #swapView .steps2 .st small{font-size:10.5px;margin-top:0}
+  #swapView .bigbtn{padding:11px;font-size:15px;margin-top:7px;border-radius:14px}
+  #swapView .gaswarn{padding:8px 11px;font-size:12.5px;margin-top:8px}
+  #swapView .status{margin-top:8px;padding:8px 11px;font-size:13px}
+  .quotehead{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+  .quotehead h2{margin:0;font-size:14px;flex:1}
+  .quotehead label{margin:0;font-size:11.5px;font-weight:750;color:var(--muted);white-space:nowrap}
+  .quotehead select{width:auto;padding:5px 8px;font-size:12.5px;border-radius:9px}
+  #swapQuotePlaceholder{padding:11px 13px;font-size:12.5px;line-height:1.45;border-radius:13px}
+  #swapView .quotepanel{padding:7px 12px;border-radius:13px}
+  #swapView .quotepanel .qrow{padding:2px 0;font-size:12px;gap:10px;line-height:1.4}
+  #swapView .quotepanel .qrow span{white-space:nowrap}
+  #swapView .quotepanel .qrow b{word-break:normal;white-space:nowrap}
+  #swapView .qcopy{background:#eceeff;color:var(--blue-dark);border:0;border-radius:6px;
+    padding:1px 6px;font-size:10.5px;font-weight:850;margin-left:6px;cursor:pointer}
+  #swapQuoteLine{font-size:11.5px;margin-top:7px;line-height:1.4}
+  #swapView .warn{padding:8px 11px;font-size:12px;line-height:1.4;margin-top:8px}
+  @media (max-width:899px){
+    .swapcol-right{margin-top:10px}
+    #swapView .panel{padding:11px 12px 12px}
   }
 </style>
 </head>
@@ -475,6 +555,7 @@ var CONFIG = {
     <button type="button" data-tab="claim">🎁 Claim Link <span class="soon" id="claimSoonBadge">Soon</span></button>
     <button type="button" data-tab="swap">🔁 Swap</button>
     <button type="button" data-tab="profile">👤 Profile</button>
+    <button type="button" data-tab="game">🎮 Game</button>
   </nav>
 
   <!-- ============ CREATOR VIEW ============ -->
@@ -648,6 +729,15 @@ var CONFIG = {
     <h1>Swap on <span class="b">Base.</span><span class="basebadge"><span class="bdot"></span>on Base</span></h1>
     <p class="sub">Best price across Base DEXes via KyberSwap. Search <b id="swapTokenCount">2,700+</b> Base tokens — memes, wrapped ETH, USDC and more. Your money never sits with us — it swaps wallet to pool to wallet.</p>
     <section class="panel">
+      <div class="chainsel" id="chainSel" aria-label="Choose chain">
+        <button type="button" class="chainchip active" data-chain="Base"><span class="cdot"></span>Base</button>
+        <button type="button" class="chainchip soon" data-chain="Ethereum">Ethereum<span class="soonTag">soon</span></button>
+        <button type="button" class="chainchip soon" data-chain="Arbitrum">Arbitrum<span class="soonTag">soon</span></button>
+        <button type="button" class="chainchip soon" data-chain="Optimism">Optimism<span class="soonTag">soon</span></button>
+        <button type="button" class="chainchip soon" data-chain="Polygon">Polygon<span class="soonTag">soon</span></button>
+        <button type="button" class="chainchip soon" data-chain="BNB Chain">BNB Chain<span class="soonTag">soon</span></button>
+      </div>
+      <div class="status" id="chainStatus"></div>
       <div class="swapconn" id="swapConnBar">
         <span class="dot"></span>
         <span class="who" id="swapConnWho">Wallet not connected<small>Connect to see your balances and swap</small></span>
@@ -657,16 +747,9 @@ var CONFIG = {
       <div id="swapWalletPicker" class="hidden"></div>
       <div class="status" id="swapConnStatus"></div>
 
-      <div class="chainsel" id="chainSel" aria-label="Choose chain">
-        <button type="button" class="chainchip active" data-chain="Base"><span class="cdot"></span>Base</button>
-        <button type="button" class="chainchip soon" data-chain="Ethereum">Ethereum<span class="soonTag">Coming soon</span></button>
-        <button type="button" class="chainchip soon" data-chain="Arbitrum">Arbitrum<span class="soonTag">Coming soon</span></button>
-        <button type="button" class="chainchip soon" data-chain="Optimism">Optimism<span class="soonTag">Coming soon</span></button>
-        <button type="button" class="chainchip soon" data-chain="Polygon">Polygon<span class="soonTag">Coming soon</span></button>
-        <button type="button" class="chainchip soon" data-chain="BNB Chain">BNB Chain<span class="soonTag">Coming soon</span></button>
-      </div>
-      <div class="status" id="chainStatus"></div>
 
+      <div class="swapcols">
+      <div class="swapcol swapcol-left">
       <div class="tokenbox">
         <div class="tbtop"><span class="tblabel">You pay</span>
           <span class="bal" id="sFromBal">Balance: —</span></div>
@@ -696,19 +779,6 @@ var CONFIG = {
       </div></div>
 
       <div class="gaswarn hidden" id="swapGasWarn">⛽ You need a little ETH on Base for gas. Your ETH balance is 0, so no transaction can go through yet. Send a small amount of ETH (on Base) to your wallet first.</div>
-
-      <label for="sSlippage">Slippage tolerance</label>
-      <select id="sSlippage">
-        <option value="10">0.1%</option>
-        <option value="50" selected>0.5%</option>
-        <option value="100">1%</option>
-        <option value="300">3% (meme coins)</option>
-      </select>
-
-      <div class="quotepanel hidden" id="swapQuotePanel"></div>
-      <p class="hint" id="swapQuoteLine">Pick tokens, type an amount, then get a quote. Quotes go stale in seconds — get a fresh one right before swapping.</p>
-      <div class="warn">⚠️ Meme coins can crash to zero and fake copies with the same name exist. The token list comes from CoinGecko, but always check the contract address shown in the quote and the price impact before you swap. Not financial advice.</div>
-
       <div class="steps2" id="swapSteps">
         <div class="st" id="stepApprove">1 · Approve<small id="stepApproveSub">only if needed</small></div>
         <span class="arr">→</span>
@@ -718,6 +788,23 @@ var CONFIG = {
       <button class="primary bigbtn hidden" id="swapApproveBtn" type="button">Approve</button>
       <button class="primary bigbtn off" id="swapBtn" type="button">Connect wallet</button>
       <div class="status" id="swapStatus"></div>
+      </div>
+      <div class="swapcol swapcol-right">
+      <div class="quotehead"><h2>Quote details</h2>
+      <label for="sSlippage">Slippage</label>
+      <select id="sSlippage" aria-label="Slippage tolerance">
+        <option value="10">0.1%</option>
+        <option value="50" selected>0.5%</option>
+        <option value="100">1%</option>
+        <option value="300">3% (memes)</option>
+      </select></div>
+
+      <div id="swapQuotePlaceholder">Get a quote — <b>rate, minimum received, price impact, gas and fee</b> show here, same window.</div>
+      <div class="quotepanel hidden" id="swapQuotePanel"></div>
+      <p class="hint" id="swapQuoteLine">Pick tokens, type an amount, then get a quote. Quotes go stale in seconds — get a fresh one right before swapping.</p>
+      <div class="warn">⚠️ Meme coins can crash to zero; fake copies exist. Check the contract address + price impact in the quote before swapping. Not financial advice.</div>
+      </div>
+      </div>
     </section>
   </main>
 
@@ -726,7 +813,7 @@ var CONFIG = {
   <main id="profileView" class="hidden">
     <p class="eyebrow">👤 Base Profile</p>
     <h1>Check any wallet<br><span class="b">on Base.</span></h1>
-    <p class="sub">Paste a wallet address and see its Base portfolio, transactions and tokens. Read-only — nothing connects, no money moves, no contract.</p>
+    <p class="sub">Paste a wallet address and see its Base portfolio, Base Score, transaction count, active age, active days, streak and heatmap when explorer data answers. Read-only — nothing connects, no money moves, no contract.</p>
     <section class="panel">
       <label for="profAddress">Wallet address on Base</label>
       <input id="profAddress" type="text" autocapitalize="none" spellcheck="false" placeholder="0x…">
@@ -756,8 +843,21 @@ var CONFIG = {
             <div class="profstat" id="profNftStat" style="display:none"><b id="profNfts">—</b><span>NFTs held</span></div>
             <div class="profstat" id="profTxTotalStat" style="display:none"><b id="profTxTotal">—</b><span>Total transactions</span></div>
             <div class="profstat" id="profTransfersStat" style="display:none"><b id="profTransfers">—</b><span>Token transfers</span></div>
+            <div class="profstat" id="profAgeStat" style="display:none"><b id="profAge">—</b><span>Active age</span></div>
+            <div class="profstat" id="profDaysStat" style="display:none"><b id="profDays">—</b><span>Unique active days</span></div>
+            <div class="profstat" id="profStreakStat" style="display:none"><b id="profStreak">—</b><span>Longest streak</span></div>
+            <div class="profstat" id="profContractsStat" style="display:none"><b id="profContracts">—</b><span>Contracts called</span></div>
+            <div class="profstat" id="profGasStat" style="display:none"><b id="profGas">—</b><span>Gas fees paid</span></div>
+            <div class="profstat" id="profReceivedStat" style="display:none"><b id="profReceived">—</b><span>Transactions received</span></div>
           </div>
           <p id="profExtra" style="margin:12px 0 0;font-weight:700"></p>
+          <div class="heatmapwrap" id="profHeatWrap" style="display:none">
+            <h3>Transaction heatmap</h3>
+            <p id="profHeatNote">Last 12 months · one square per day (UTC) · brighter = more transactions</p>
+            <div class="heatmap" id="profHeatmap" aria-label="Transaction heatmap, last 12 months"></div>
+            <div class="heatlegend">Less ░ ▒ ▓ █ More</div>
+          </div>
+          <p style="margin:12px 0 0;font-size:12px;font-weight:650;opacity:.92">Activity history (age, active days, streak, heatmap) comes from Blockscout's public Base explorer data when it answers. If it does not answer, those boxes stay hidden — nothing is estimated or made up.</p>
         </div>
         <div class="btns">
           <button class="ghost" id="profCopyAddrBtn" type="button">Copy address</button>
@@ -768,6 +868,45 @@ var CONFIG = {
         <h2 style="font-size:17px;margin-top:18px">Token holdings</h2>
         <p class="hint">Checked across the app's built-in 217 legit Base tokens. Prices from DexScreener. Tiny dust under $0.01 is hidden.</p>
         <div id="profHoldings"></div>
+      </div>
+    </section>
+  </main>
+
+  <main id="gameView" class="hidden">
+    <p class="eyebrow">🎮 Game</p>
+    <h1>Flappy Bird<br><span class="b">on Base.</span></h1>
+    <p class="sub">Tap, click or press space to flap. Dodge the pipes, chase the score.</p>
+    <section class="panel">
+      <div class="gamecols">
+        <div class="gamecol">
+          <div class="gamewrap">
+            <canvas id="gameCanvas" width="400" height="520" aria-label="Flappy Bird game. Tap or press space to flap."></canvas>
+          </div>
+          <div class="gamescorebar">
+            <span>Score <b id="gameScore">0</b></span>
+            <span>Best <b id="gameBest">0</b></span>
+            <span id="gamePlays">1 free try</span>
+          </div>
+          <div class="btns">
+            <button class="primary wide" id="gamePlayBtn" type="button">▶ Play — free try</button>
+          </div>
+          <div class="status" id="gameStatus"></div>
+        </div>
+        <div class="gamecol gamecol-right">
+          <h2 style="font-size:17px;letter-spacing:-.02em">Play fee</h2>
+          <p class="hint" style="margin-top:6px">Your first try is free. After that, each play costs a small fee in USDC on Base — pick the amount yourself, every time. Paying 0.1 every time is completely fine.</p>
+          <div class="feegrid" id="gameFeeGrid">
+            <button class="feebtn" type="button" data-fee="0.1">0.1<small>USDC</small></button>
+            <button class="feebtn" type="button" data-fee="1">1<small>USDC</small></button>
+            <button class="feebtn" type="button" data-fee="5">5<small>USDC</small></button>
+            <button class="feebtn" type="button" data-fee="10">10<small>USDC</small></button>
+          </div>
+          <p class="hint" id="gameWalletLine" style="margin-top:10px">Wallet not connected yet. Tap a fee and connect — connecting only shares your address, and you approve the exact fee inside your own wallet.</p>
+          <div id="gameWalletPicker" class="hidden"></div>
+          <div class="status" id="gamePayStatus"></div>
+          <p class="hint gamecopy"><b>1 free try. After that, pick your fee — 0.1, 1, 5 or 10 USDC.</b> Every fee goes to the builder to keep building Buckme and buy a server when users come. Play, and support a passionate builder. 🔵</p>
+          <p class="hint">The fee goes wallet to wallet on Base — no contract holds it. You also need a tiny bit of ETH on Base for gas. The free try is remembered in this browser only, so clearing browser data brings it back; paid plays are remembered here too.</p>
+        </div>
       </div>
     </section>
   </main>
@@ -3863,13 +4002,15 @@ var qrcode = function() {
   /* ================= v3 MODULES: tabs, claim link, swap ================= */
   var PAY_MODE = parsePaymentParams(location.search).isPay;
   function showTab(name){
-    ["card","claim","swap","profile"].forEach(function(t){
+    ["card","claim","swap","profile","game"].forEach(function(t){
       var btn = document.querySelector('#moduleTabs [data-tab="'+t+'"]');
       if(btn) btn.classList.toggle("active", t===name);
     });
     $("claimView").classList.toggle("hidden", name!=="claim");
     $("swapView").classList.toggle("hidden", name!=="swap");
     $("profileView").classList.toggle("hidden", name!=="profile");
+    $("gameView").classList.toggle("hidden", name!=="game");
+    if(typeof gameTabChanged === "function") gameTabChanged(name);
     if(name==="swap"){ if(typeof loadSwapTokens === "function") loadSwapTokens(); if(typeof refreshSwapBalances === "function") refreshSwapBalances(); }
     if(name==="card"){
       $("creatorView").classList.toggle("hidden", PAY_MODE);
@@ -4249,7 +4390,7 @@ var qrcode = function() {
     var was = swapConn ? shortAddress(swapConn.account) : "";
     swapConn = null; swapBal = { from:null, to:null, eth:null };
     swapAllowance = null; lastQuote = null;
-    $("sToAmount").value = ""; $("swapQuotePanel").classList.add("hidden");
+    $("sToAmount").value = ""; $("swapQuotePanel").classList.add("hidden"); $("swapQuotePlaceholder").classList.remove("hidden");
     renderSwapConn();
     show($("swapConnStatus"),"info","Disconnected <b>" + esc(was) + "</b> from this page. (Your wallet app still lists this site as connected — remove it there if you want it fully gone.) Tap Connect wallet to reconnect.");
   });
@@ -4316,6 +4457,16 @@ var qrcode = function() {
   }
 
   /* ---------- chain selector (Base live, rest coming soon) ---------- */
+  document.addEventListener("click", function(ev){
+    var b = ev.target && ev.target.closest ? ev.target.closest(".qcopy") : null;
+    if(!b) return;
+    var addr = b.getAttribute("data-copy") || "";
+    function done(ok){ b.textContent = ok ? "copied ✓" : "copy failed";
+      setTimeout(function(){ b.textContent = "copy"; }, 1600); }
+    if(navigator.clipboard && navigator.clipboard.writeText)
+      navigator.clipboard.writeText(addr).then(function(){done(true);}, function(){done(false);});
+    else done(false);
+  });
   document.querySelectorAll("#chainSel .chainchip").forEach(function(btn){
     btn.addEventListener("click", function(){
       var chain = btn.getAttribute("data-chain");
@@ -4447,7 +4598,7 @@ var qrcode = function() {
   function onTokensChanged(msg){
     renderSwapButtons();
     $("sToAmount").value = ""; lastQuote = null; swapAllowance = null;
-    $("swapQuotePanel").classList.add("hidden");
+    $("swapQuotePanel").classList.add("hidden"); $("swapQuotePlaceholder").classList.remove("hidden");
     swapBal.from = null; swapBal.to = null;
     renderBalances(); updateSwapButtons();
     if(msg) show($("swapStatus"),"ok",msg);
@@ -4575,6 +4726,12 @@ var qrcode = function() {
     if(q.gasUsd) return "≈ $" + Number(q.gasUsd).toFixed(3);
     return "shown in your wallet";
   }
+  function contractCell(addr){
+    var a = String(addr || "");
+    var short = a.length > 14 ? a.slice(0,6) + "…" + a.slice(-4) : a;
+    return '<span title="' + esc(a) + '">' + esc(short) + '</span>' +
+      '<button type="button" class="qcopy" data-copy="' + esc(a) + '">copy</button>';
+  }
   function showQuote(q){
     $("sToAmount").value = formatUnits(q.amountOut, q.to.decimals);
     var impact = priceImpactPct(q.amountInUsd, q.amountOutUsd);
@@ -4591,9 +4748,9 @@ var qrcode = function() {
       row("Estimated gas fee", gasEstimateText(q)) +
       row("Route", "KyberSwap · best of Base DEXes") +
       row("App fee", swapFeeNote().trim().replace(/\.$/,"")) +
-      row(esc(q.to.symbol) + " contract", esc(q.to.address)) +
-      (q.from.address !== NATIVE_ETH ? row(esc(q.from.symbol) + " contract", esc(q.from.address)) : "");
-    $("swapQuotePanel").classList.remove("hidden");
+      row(esc(q.to.symbol) + " contract", contractCell(q.to.address)) +
+      (q.from.address !== NATIVE_ETH ? row(esc(q.from.symbol) + " contract", contractCell(q.from.address)) : "");
+    $("swapQuotePanel").classList.remove("hidden"); $("swapQuotePlaceholder").classList.add("hidden");
     $("swapQuoteLine").textContent = "Quote ready — it goes stale in seconds. Approve (if needed), then swap, or get a fresh quote.";
   }
 
@@ -4649,7 +4806,7 @@ var qrcode = function() {
   }
   $("sFromAmount").addEventListener("input", function(){
     lastQuote = null; swapAllowance = null;
-    $("sToAmount").value = ""; $("swapQuotePanel").classList.add("hidden");
+    $("sToAmount").value = ""; $("swapQuotePanel").classList.add("hidden"); $("swapQuotePlaceholder").classList.remove("hidden");
     updateSwapButtons();
   });
   $("sSlippage").addEventListener("change", function(){
@@ -5189,12 +5346,71 @@ var qrcode = function() {
     if(!prices[USDC_BASE.toLowerCase()]) prices[USDC_BASE.toLowerCase()] = 1;
     return prices;
   }
+  function profAgeText(days){
+    days = Math.max(0, Math.floor(days));
+    var y = Math.floor(days / 365), d = days % 365;
+    if(y > 0) return y + (y === 1 ? " Year " : " Years ") + d + (d === 1 ? " Day" : " Days");
+    return d + (d === 1 ? " Day" : " Days");
+  }
+  function profDateText(ts){
+    var months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    var dt = new Date(ts * 1000);
+    return dt.getUTCDate() + " " + months[dt.getUTCMonth()] + " " + dt.getUTCFullYear();
+  }
+  /* Activity from a real transaction history list (Blockscout txlist).
+     complete=false means the list was capped: only first-seen is honest then. */
+  function profActivity(txs, addr, complete){
+    if(!Array.isArray(txs) || !txs.length) return null;
+    var me = String(addr).toLowerCase();
+    var days = {}, contracts = {}, first = null, last = null;
+    var sent = 0, received = 0, gasWei = 0n, heat = {};
+    txs.forEach(function(tx){
+      var ts = Number(tx && tx.timeStamp);
+      if(!isFinite(ts) || ts <= 0) return;
+      if(first == null || ts < first) first = ts;
+      if(last == null || ts > last) last = ts;
+      var dt = new Date(ts * 1000);
+      var key = dt.getUTCFullYear() + "-" + dt.getUTCMonth() + "-" + dt.getUTCDate();
+      days[key] = 1; heat[key] = (heat[key] || 0) + 1;
+      var from = String(tx.from || "").toLowerCase(), to = String(tx.to || "").toLowerCase();
+      if(from === me){
+        sent++;
+        if(to && tx.input && tx.input !== "0x") contracts[to] = 1;
+        try{ gasWei += BigInt(tx.gasUsed || 0) * BigInt(tx.gasPrice || 0); }catch(e){}
+      }
+      if(to === me) received++;
+    });
+    if(first == null) return null;
+    var out = { firstTs:first, lastTs:last, complete:!!complete,
+      ageDays: Math.floor((Date.now()/1000 - first) / 86400) };
+    if(complete){
+      var dayNums = Object.keys(days).map(function(k){
+        var a = k.split("-"); return Date.UTC(+a[0], +a[1], +a[2]) / 86400000;
+      }).sort(function(a,b){ return a-b; });
+      var streak = 1, best = 1;
+      for(var i=1;i<dayNums.length;i++){
+        streak = (dayNums[i] === dayNums[i-1] + 1) ? streak + 1 : 1;
+        if(streak > best) best = streak;
+      }
+      out.activeDays = dayNums.length;
+      out.longestStreak = dayNums.length ? best : 0;
+      out.contractsCalled = Object.keys(contracts).length;
+      out.sentInHistory = sent; out.received = received;
+      out.gasEth = Number(gasWei) / 1e18;
+      out.heat = heat;
+    }
+    return out;
+  }
   async function profExtra(addr){
-    /* NFT count / first tx via Blockscout; graceful hide if blocked. */
+    /* Counters / NFTs / history via Blockscout (public Base explorer).
+       Every field stays hidden unless the source actually answers —
+       Basescan's own API needs a paid key for Base and Routescan does
+       not index Base, so Blockscout is the free source that can answer
+       from a normal browser. */
     var out = {};
-    async function fetchT(url){
+    async function fetchT(url, ms){
       var ctl = ("AbortController" in window) ? new AbortController() : null;
-      var timer = ctl ? setTimeout(function(){ ctl.abort(); }, 6000) : null;
+      var timer = ctl ? setTimeout(function(){ ctl.abort(); }, ms || 7000) : null;
       try{ return await fetch(url, ctl ? { signal:ctl.signal } : undefined); }
       finally{ if(timer) clearTimeout(timer); }
     }
@@ -5213,6 +5429,20 @@ var qrcode = function() {
         if(j2 && Array.isArray(j2.items)) out.nfts = j2.items.length + (j2.next_page_params ? "+" : "");
       }
     }catch(e){}
+    try{
+      /* Etherscan-style txlist, oldest first, one big page. Under the cap
+         the history is complete, so age/days/streak/heatmap are exact. */
+      var r3 = await fetchT("https://base.blockscout.com/api?module=account&action=txlist&address=" +
+        addr + "&startblock=0&endblock=99999999&page=1&offset=10000&sort=asc", 15000);
+      if(r3.ok){
+        var j3 = await r3.json();
+        if(j3 && Array.isArray(j3.result) && j3.result.length){
+          var act = profActivity(j3.result, addr, j3.result.length < 10000);
+          if(act) out.activity = act;
+          if(out.txTotal == null && j3.result.length < 10000) out.txTotal = j3.result.length;
+        }
+      }
+    }catch(e){}
     return out;
   }
   async function checkProfile(addr){
@@ -5228,7 +5458,7 @@ var qrcode = function() {
       var tokens = normalizeTokenList({ tokens: EMBEDDED_TOKENS }, { embedded:true })
         .filter(function(t){ return t.address.toLowerCase() !== NATIVE_ETH.toLowerCase(); });
       var pad = addr.slice(2).toLowerCase().padStart(64,"0");
-      var calls = [["eth_getBalance",[addr,"latest"]],["eth_getTransactionCount",[addr,"latest"]]];
+      var calls = [["eth_getBalance",[addr,"latest"]],["eth_getTransactionCount",[addr,"latest"]],["eth_getCode",[addr,"latest"]]];
       tokens.forEach(function(t){ calls.push(["eth_call",[{ to:t.address, data:"0x70a08231" + pad },"latest"]]); });
       var results = [];
       for(var i=0;i<calls.length;i+=60){
@@ -5237,9 +5467,10 @@ var qrcode = function() {
       }
       var ethBal = Number(BigInt(results[0] || "0x0")) / 1e18;
       var txCount = parseInt(results[1] || "0x0", 16);
+      var isContract = !!(results[2] && results[2] !== "0x");
       var held = [];
       tokens.forEach(function(t, idx){
-        var raw = results[idx+2];
+        var raw = results[idx+3];
         if(!raw || raw === "0x") return;
         var units;
         try{ units = BigInt(raw); }catch(e){ return; }
@@ -5257,7 +5488,7 @@ var qrcode = function() {
       var total = ethValue + held.reduce(function(s,h){ return s + h.value; }, 0);
       var extra = await profExtra(addr);
       var scored = profScore(txCount, held.length, total, ethBal);
-      profData = { addr:addr, ethBal:ethBal, ethValue:ethValue, tx:txCount, held:held, total:total, extra:extra,
+      profData = { addr:addr, ethBal:ethBal, ethValue:ethValue, tx:txCount, held:held, total:total, extra:extra, isContract:isContract,
         score:scored.score, tier:scored.tier, scoreParts:scored.parts };
       $("profResult").classList.remove("hidden");
       $("profAddrLine").textContent = shortAddress(addr) + " · Base";
@@ -5266,10 +5497,15 @@ var qrcode = function() {
       $("profTx").textContent = txCount.toLocaleString();
       $("profTokens").textContent = held.length;
       $("profEth").textContent = profFmtAmt(ethBal);
+      var act = extra.activity || null;
       var bits = [];
+      bits.push(isContract ? "Smart contract wallet" : "Regular wallet");
+      if(act && act.firstTs) bits.push("First seen " + profDateText(act.firstTs));
+      if(act && act.lastTs) bits.push("Last active " + profDateText(act.lastTs));
       if(extra.txTotal != null && isFinite(extra.txTotal)) bits.push(extra.txTotal.toLocaleString() + " total transactions");
       if(extra.nfts != null) bits.push(extra.nfts + " NFTs");
       if(extra.tokenTransfers != null && isFinite(extra.tokenTransfers)) bits.push(extra.tokenTransfers.toLocaleString() + " token transfers");
+      if(act && !act.complete) bits.push("History over 10,000 txs — active days/streak/heatmap hidden rather than guessed");
       $("profExtra").textContent = bits.join(" · ");
       $("profScore").textContent = scored.score;
       $("profTier").textContent = scored.tier;
@@ -5288,6 +5524,36 @@ var qrcode = function() {
         (extra.txTotal != null && isFinite(extra.txTotal)) ? extra.txTotal.toLocaleString() : null);
       showStat("profTransfersStat","profTransfers",
         (extra.tokenTransfers != null && isFinite(extra.tokenTransfers)) ? extra.tokenTransfers.toLocaleString() : null);
+      showStat("profAgeStat","profAge", act ? profAgeText(act.ageDays) : null);
+      showStat("profDaysStat","profDays",
+        (act && act.activeDays != null) ? act.activeDays.toLocaleString() + (act.activeDays === 1 ? " day" : " days") : null);
+      showStat("profStreakStat","profStreak",
+        (act && act.longestStreak != null) ? act.longestStreak.toLocaleString() + (act.longestStreak === 1 ? " day" : " days") : null);
+      showStat("profContractsStat","profContracts",
+        (act && act.contractsCalled != null) ? act.contractsCalled.toLocaleString() : null);
+      showStat("profGasStat","profGas",
+        (act && act.gasEth != null) ? profFmtAmt(act.gasEth) + " ETH" : null);
+      showStat("profReceivedStat","profReceived",
+        (act && act.received != null) ? act.received.toLocaleString() : null);
+      /* Heatmap: last 53 weeks, one cell per UTC day, real counts only */
+      var heatWrap = $("profHeatWrap");
+      if(act && act.complete && act.heat){
+        var cells = "", today = new Date();
+        var endDay = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
+        var startDay = endDay - (52*7 + new Date(endDay).getUTCDay()) * 86400000;
+        for(var dnum = startDay; dnum <= endDay; dnum += 86400000){
+          var dd = new Date(dnum);
+          var hkey = dd.getUTCFullYear() + "-" + dd.getUTCMonth() + "-" + dd.getUTCDate();
+          var n = act.heat[hkey] || 0;
+          var lvl = n === 0 ? "" : n === 1 ? "l1" : n <= 3 ? "l2" : n <= 9 ? "l3" : "l4";
+          cells += '<i class="' + lvl + '" title="' + profDateText(dnum/1000) + ": " + n + ' tx"></i>';
+        }
+        $("profHeatmap").innerHTML = cells;
+        heatWrap.style.display = "";
+      } else {
+        $("profHeatmap").innerHTML = "";
+        heatWrap.style.display = "none";
+      }
       $("profScanLink").href = "https://basescan.org/address/" + addr;
       var rows = "";
       if(ethBal > 0){
@@ -5325,6 +5591,9 @@ var qrcode = function() {
       "\n🪙 " + profData.held.length + " tokens held" +
       "\n⭐ Base Score: " + profData.score + "/100 (" + profData.tier + ")" +
       (profData.extra && profData.extra.nfts != null ? "\n🖼️ " + profData.extra.nfts + " NFTs" : "") +
+      (profData.extra && profData.extra.activity ? "\n📅 Active age: " + profAgeText(profData.extra.activity.ageDays) +
+        (profData.extra.activity.activeDays != null ? " · " + profData.extra.activity.activeDays + " active days" : "") +
+        (profData.extra.activity.longestStreak != null ? " · " + profData.extra.activity.longestStreak + "-day streak" : "") : "") +
       "\nCheck yours: " + location.href.split("#")[0].split("?")[0];
     show($("profStatus"), await copyText(text) ? "ok" : "info", "✅ Share text copied — paste it on X.");
   });
@@ -5344,10 +5613,310 @@ var qrcode = function() {
     x.fillText(profData.tx + " transactions · " + profData.held.length + " tokens held · " + profFmtAmt(profData.ethBal) + " ETH", 60, 490);
     x.font = "900 44px system-ui,sans-serif";
     x.fillText("⭐ Base Score " + profData.score + "/100 · " + profData.tier, 60, 545);
-    x.font = "700 28px system-ui,sans-serif"; x.fillText("Buckme on Base — Pay · Claim · Swap · Profile", 60, 600);
+    if(profData.extra && profData.extra.activity){
+      x.font = "700 30px system-ui,sans-serif";
+      x.fillText("📅 Active " + profAgeText(profData.extra.activity.ageDays) +
+        (profData.extra.activity.activeDays != null ? " · " + profData.extra.activity.activeDays + " active days" : "") +
+        (profData.extra.activity.longestStreak != null ? " · " + profData.extra.activity.longestStreak + "-day streak" : ""), 60, 585);
+    }
+    x.font = "700 28px system-ui,sans-serif"; x.fillText("Buckme on Base — Pay · Claim · Swap · Profile", 60, 622);
     var a = document.createElement("a");
     a.href = c.toDataURL("image/png"); a.download = "base-profile.png"; a.click();
   });
+
+
+  /* ================= GAME: Flappy Bird =================
+     1 free try (remembered in this browser), then a play fee of
+     0.1 / 1 / 5 / 10 USDC on Base, paid wallet to wallet to
+     CONFIG.GAME_FEE_WALLET with the Builder Code suffix. No contract.
+     One confirmed payment = one play. */
+  var gameConn = null, gamePaying = false, gamePendingFee = null;
+  var GAME_FREE_KEY = "buckmeFlappyFreeUsed", GAME_PAID_KEY = "buckmeFlappyPaidPlays",
+      GAME_BEST_KEY = "buckmeFlappyBest";
+  function gameStore(key, val){
+    try{
+      if(val === undefined) return localStorage.getItem(key);
+      localStorage.setItem(key, val);
+    }catch(e){ return null; }
+  }
+  function gameFreeAvailable(){ return gameStore(GAME_FREE_KEY) !== "1"; }
+  function gamePaidPlays(){ return Math.max(0, parseInt(gameStore(GAME_PAID_KEY) || "0", 10) || 0); }
+  function gameSetPaidPlays(n){ gameStore(GAME_PAID_KEY, String(Math.max(0, n))); }
+
+  var gc = $("gameCanvas"), gtx = gc.getContext ? gc.getContext("2d") : null;
+  if(!gtx){ /* very old/blocked canvas: game logic still runs, drawing is skipped */
+    gtx = new Proxy({}, { get:function(){ return function(){ return { addColorStop:function(){} }; }; },
+                          set:function(){ return true; } });
+  }
+  function gameRequestFrame(fn){
+    return window.requestAnimationFrame ? requestAnimationFrame(fn)
+      : setTimeout(function(){ fn(Date.now()); }, 16);
+  }
+  function gameCancelFrame(id){
+    if(window.cancelAnimationFrame) cancelAnimationFrame(id); else clearTimeout(id);
+  }
+  var GW = 400, GH = 520, GROUND_H = 56;
+  var game = { state:"ready", birdY:GH/2, vel:0, pipes:[], score:0, frame:0, raf:0, lastTs:0 };
+  var gameBest = Math.max(0, parseInt(gameStore(GAME_BEST_KEY) || "0", 10) || 0);
+
+  function gameRefreshUI(){
+    $("gameScore").textContent = game.score;
+    $("gameBest").textContent = gameBest;
+    var free = gameFreeAvailable(), paid = gamePaidPlays();
+    $("gamePlays").textContent = free ? "1 free try" :
+      (paid > 0 ? paid + (paid === 1 ? " paid play" : " paid plays") + " ready" : "No plays left");
+    var btn = $("gamePlayBtn");
+    if(game.state === "playing"){ btn.textContent = "🐦 Flying… tap the game to flap"; }
+    else if(free){ btn.textContent = "▶ Play — free try"; }
+    else if(paid > 0){ btn.textContent = "▶ Play (" + paid + " paid " + (paid === 1 ? "play" : "plays") + " left)"; }
+    else { btn.textContent = "🔒 Pick a play fee to play again"; }
+  }
+  function gameDraw(){
+    /* sky */
+    var sky = gtx.createLinearGradient(0,0,0,GH);
+    sky.addColorStop(0,"#38bdf8"); sky.addColorStop(.6,"#bae6fd"); sky.addColorStop(1,"#dbeafe");
+    gtx.fillStyle = sky; gtx.fillRect(0,0,GW,GH);
+    /* clouds */
+    gtx.fillStyle = "rgba(255,255,255,.85)";
+    [[60,70],[250,50],[330,120],[130,150]].forEach(function(c, i){
+      var x = ((c[0] - game.frame*(0.25+i*0.07)) % (GW+120) + GW+120) % (GW+120) - 60;
+      gtx.beginPath();
+      gtx.ellipse(x, c[1], 34, 14, 0, 0, Math.PI*2);
+      gtx.ellipse(x+24, c[1]+4, 24, 11, 0, 0, Math.PI*2);
+      gtx.fill();
+    });
+    /* pipes — Base blue */
+    game.pipes.forEach(function(pp){
+      gtx.fillStyle = "#0000ff";
+      gtx.fillRect(pp.x, 0, 68, pp.gapY);
+      gtx.fillRect(pp.x, pp.gapY + 138, 68, GH - GROUND_H - pp.gapY - 138);
+      gtx.fillStyle = "#0000b8";
+      gtx.fillRect(pp.x - 3, pp.gapY - 26, 74, 26);
+      gtx.fillRect(pp.x - 3, pp.gapY + 138, 74, 26);
+      gtx.fillStyle = "rgba(255,255,255,.25)";
+      gtx.fillRect(pp.x + 8, 0, 10, pp.gapY);
+      gtx.fillRect(pp.x + 8, pp.gapY + 138, 10, GH - GROUND_H - pp.gapY - 138);
+    });
+    /* ground */
+    gtx.fillStyle = "#0052ff"; gtx.fillRect(0, GH-GROUND_H, GW, GROUND_H);
+    gtx.fillStyle = "rgba(255,255,255,.35)";
+    for(var gx = -(game.frame*2 % 36); gx < GW; gx += 36) gtx.fillRect(gx, GH-GROUND_H, 18, 8);
+    /* bird */
+    var bx = 92, by = game.birdY;
+    var tilt = Math.max(-0.45, Math.min(1.1, game.vel / 11));
+    gtx.save(); gtx.translate(bx, by); gtx.rotate(tilt);
+    gtx.fillStyle = "#ffd60a";
+    gtx.beginPath(); gtx.ellipse(0, 0, 19, 15, 0, 0, Math.PI*2); gtx.fill();
+    gtx.fillStyle = "#f5b301"; /* wing */
+    var flap = Math.sin(game.frame / 3.2) * 5;
+    gtx.beginPath(); gtx.ellipse(-5, 4 + flap*0.4, 11, 7, -0.5, 0, Math.PI*2); gtx.fill();
+    gtx.fillStyle = "#ff8a00"; /* beak */
+    gtx.beginPath(); gtx.moveTo(15,-2); gtx.lineTo(27,2); gtx.lineTo(15,6); gtx.closePath(); gtx.fill();
+    gtx.fillStyle = "#fff"; /* eye */
+    gtx.beginPath(); gtx.arc(8,-5,6,0,Math.PI*2); gtx.fill();
+    gtx.fillStyle = "#0a0b1e";
+    gtx.beginPath(); gtx.arc(10,-5,3,0,Math.PI*2); gtx.fill();
+    gtx.restore();
+    /* score */
+    gtx.fillStyle = "#fff"; gtx.strokeStyle = "rgba(0,0,180,.55)"; gtx.lineWidth = 5;
+    gtx.font = "900 52px system-ui,sans-serif"; gtx.textAlign = "center";
+    if(game.state === "playing" || game.state === "over"){
+      gtx.strokeText(String(game.score), GW/2, 76);
+      gtx.fillText(String(game.score), GW/2, 76);
+    }
+    if(game.state === "ready"){
+      gtx.font = "900 34px system-ui,sans-serif";
+      gtx.strokeText("Flappy Bird", GW/2, 120); gtx.fillText("Flappy Bird", GW/2, 120);
+      gtx.font = "750 17px system-ui,sans-serif";
+      gtx.fillText(gameFreeAvailable() ? "Press Play — first try is free" :
+        (gamePaidPlays() > 0 ? "Press Play to use a paid play" : "Pick a play fee to play"), GW/2, 152);
+      gtx.fillText("Tap / click / space to flap", GW/2, GH - GROUND_H - 24);
+    }
+    if(game.state === "over"){
+      gtx.fillStyle = "rgba(10,11,30,.45)"; gtx.fillRect(0,0,GW,GH);
+      gtx.fillStyle = "#fff"; gtx.font = "900 40px system-ui,sans-serif";
+      gtx.fillText("Game over", GW/2, 190);
+      gtx.font = "800 24px system-ui,sans-serif";
+      gtx.fillText("Score " + game.score + " · Best " + gameBest, GW/2, 232);
+      gtx.font = "750 16px system-ui,sans-serif";
+      gtx.fillText(gameFreeAvailable() || gamePaidPlays() > 0 ?
+        "Press Play to fly again" : "Pick a play fee to fly again", GW/2, 268);
+    }
+    gtx.textAlign = "left";
+  }
+  function gameReset(){
+    game.birdY = GH/2 - 30; game.vel = 0; game.pipes = []; game.score = 0; game.frame = 0;
+  }
+  function gameSpawnPipe(){
+    var gapY = 70 + Math.random() * (GH - GROUND_H - 138 - 150);
+    game.pipes.push({ x: GW + 10, gapY: gapY, scored:false });
+  }
+  function gameEnd(){
+    game.state = "over";
+    if(game.score > gameBest){ gameBest = game.score; gameStore(GAME_BEST_KEY, String(gameBest)); }
+    gameCancelFrame(game.raf); game.raf = 0;
+    gameDraw(); gameRefreshUI();
+    show($("gameStatus"), "info", "🐦 <b>Game over — score " + game.score + ".</b> " +
+      (gamePaidPlays() > 0 ? "You have " + gamePaidPlays() + " paid play(s) left — press Play to fly again." :
+       "Pick a play fee on the right to fly again — 0.1 USDC is enough, every time."));
+  }
+  function gameStep(ts){
+    if(game.state !== "playing") return;
+    var dt = Math.min(50, ts - (game.lastTs || ts)) / 16.7;
+    game.lastTs = ts; game.frame += dt;
+    game.vel += 0.52 * dt;
+    game.birdY += game.vel * dt;
+    if(game.pipes.length === 0 || game.pipes[game.pipes.length-1].x < GW - 190) gameSpawnPipe();
+    var bx = 92, r = 15, dead = false;
+    game.pipes.forEach(function(pp){
+      pp.x -= 2.6 * dt;
+      if(!pp.scored && pp.x + 68 < bx){ pp.scored = true; game.score++; $("gameScore").textContent = game.score; }
+      if(bx + r > pp.x && bx - r < pp.x + 68 &&
+         (game.birdY - r < pp.gapY || game.birdY + r > pp.gapY + 138)) dead = true;
+    });
+    game.pipes = game.pipes.filter(function(pp){ return pp.x > -80; });
+    if(game.birdY + r >= GH - GROUND_H){ game.birdY = GH - GROUND_H - r; dead = true; }
+    if(game.birdY - r < 0){ game.birdY = r; game.vel = 0; }
+    gameDraw();
+    if(dead){ gameEnd(); return; }
+    game.raf = gameRequestFrame(gameStep);
+  }
+  function gameStart(){
+    if(game.state === "playing"){ gameFlap(); return; }
+    if(gameFreeAvailable()){
+      gameStore(GAME_FREE_KEY, "1");
+      show($("gameStatus"), "ok", "🎮 <b>Free try started.</b> Tap, click or press space to flap. Good luck!");
+    } else if(gamePaidPlays() > 0){
+      gameSetPaidPlays(gamePaidPlays() - 1);
+      show($("gameStatus"), "ok", "🎮 <b>Paid play started.</b> Tap, click or press space to flap. Good luck!");
+    } else {
+      show($("gameStatus"), "info", "🔒 <b>Your free try is used.</b> Pick a play fee on the right — 0.1, 1, 5 or 10 USDC, your choice every time — and one confirmed payment unlocks one play.");
+      gameDraw(); gameRefreshUI();
+      return;
+    }
+    gameReset();
+    game.state = "playing";
+    game.vel = -8.6;
+    game.lastTs = 0;
+    gameDraw(); gameRefreshUI();
+    gameCancelFrame(game.raf);
+    game.raf = gameRequestFrame(gameStep);
+  }
+  function gameFlap(){ if(game.state === "playing") game.vel = -8.6; }
+  function gameTabChanged(name){
+    if(name === "game"){
+      gameDraw(); gameRefreshUI();
+      if(game.state === "playing" && !game.raf){ game.lastTs = 0; game.raf = gameRequestFrame(gameStep); }
+    } else if(game.raf){ gameCancelFrame(game.raf); game.raf = 0; }
+  }
+  $("gamePlayBtn").addEventListener("click", gameStart);
+  gc.addEventListener("pointerdown", function(ev){
+    ev.preventDefault();
+    if(game.state === "playing") gameFlap(); else gameStart();
+  });
+  document.addEventListener("keydown", function(ev){
+    if($("gameView").classList.contains("hidden")) return;
+    var tag = (ev.target && ev.target.tagName) || "";
+    if(tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+    if(ev.code === "Space" || ev.key === " "){
+      ev.preventDefault();
+      if(game.state === "playing") gameFlap(); else gameStart();
+    }
+  });
+
+  renderWalletPicker({
+    mount: $("gameWalletPicker"), status: $("gamePayStatus"), mode: "connect",
+    pageUrl: function(){ return location.href.split("#")[0]; },
+    useProvider: async function(eth, label, button){
+      var st = $("gamePayStatus"); button.disabled = true;
+      try{
+        show(st,"info","Connecting <b>" + esc(label) + "</b>… this only shares your address, it cannot move money.");
+        var accounts = await eth.request({ method:"eth_requestAccounts" });
+        if(!accounts || !accounts[0]) throw { message:"No wallet account was selected." };
+        await ensureBase(eth);
+        gameConn = { eth:eth, account:accounts[0], label:label };
+        if(typeof setSwapConnection === "function") setSwapConnection(eth, accounts[0], label);
+        $("gameWalletLine").innerHTML = "✅ Connected: <b>" + esc(shortAddress(accounts[0])) + "</b> via " + esc(label) + " on Base.";
+        $("gameWalletPicker").classList.add("hidden");
+        show(st,"ok","✅ Wallet connected on Base." + (gamePendingFee ?
+          " Now tap the <b>" + esc(gamePendingFee) + " USDC</b> fee button again to pay and unlock one play." :
+          " Tap a fee button to pay and unlock one play."));
+      }catch(e){ show(st,"err","❌ " + esc(plainError(e))); }
+      button.disabled = false;
+    },
+    localNext: "👇 Open the live site to connect a wallet and pay the play fee. The free try works right here.",
+    otherAction: function(){
+      show($("gamePayStatus"),"info","Open this page inside your wallet app's browser (MetaMask, Coinbase Wallet, Rabby, OKX…) and tap a fee there — your wallet will be found automatically. Paying the fee needs a connected wallet.");
+    }
+  });
+
+  async function gameWaitReceipt(eth, txHash){
+    for(var i=0;i<60;i++){
+      var receipt = null;
+      try{ receipt = await eth.request({ method:"eth_getTransactionReceipt", params:[txHash] }); }catch(e){}
+      if(receipt){
+        if(receipt.status === "0x1") return receipt;
+        throw { message:"Transaction failed onchain. No USDC moved and no play was unlocked." };
+      }
+      await new Promise(function(r){ setTimeout(r,2000); });
+    }
+    throw { message:"Still confirming — check your wallet activity before paying again, so you do not pay twice." };
+  }
+  async function gamePayFee(feeText){
+    var st = $("gamePayStatus");
+    if(gamePaying){ show(st,"info","⏳ A payment is already in progress — finish it in your wallet first."); return; }
+    var units = parseUsdcAmount(feeText);
+    var dest = (CONFIG.GAME_FEE_WALLET || "").trim();
+    if(!units || !isRealAddress(dest)){
+      show(st,"err","❌ The play fee is not set up correctly in this app yet. No money moved — tell the builder.");
+      return;
+    }
+    if(!gameConn){
+      gamePendingFee = feeText;
+      $("gameWalletPicker").classList.remove("hidden");
+      show(st,"info","👇 Connect your wallet first — tap it below. Then tap the <b>" + esc(feeText) +
+        " USDC</b> fee again. Connecting only shares your address; you approve the exact fee inside your own wallet.");
+      return;
+    }
+    gamePaying = true;
+    document.querySelectorAll("#gameFeeGrid .feebtn").forEach(function(b){ b.disabled = true; });
+    try{
+      show(st,"info","Checking your wallet is on Base…");
+      await ensureBase(gameConn.eth);
+      /* Balance pre-checks so the common failures explain themselves.
+         If a check itself fails, the wallet still gets the final say. */
+      try{
+        var balHex = await gameConn.eth.request({ method:"eth_call",
+          params:[{ to:USDC_BASE, data:encodeBalanceOf(gameConn.account) }, "latest"] });
+        var bal = BigInt(balHex || "0x0");
+        if(bal < units) throw { message:"You do not have " + feeText + " USDC on Base in this wallet. Top up USDC on Base, or pick the 0.1 fee — no money moved." };
+        var ethHex = await gameConn.eth.request({ method:"eth_getBalance", params:[gameConn.account, "latest"] });
+        if(BigInt(ethHex || "0x0") === 0n) throw { message:"You need a tiny bit of ETH on Base for gas before paying. No money moved." };
+      }catch(e){ if(e && /USDC on Base|ETH on Base/.test(String(e.message||""))) throw e; }
+      show(st,"info","Confirm <b>" + esc(feeText) + " USDC</b> in your wallet — it goes to the builder's wallet on Base and unlocks one play.");
+      var txHash = await gameConn.eth.request({ method:"eth_sendTransaction", params:[{
+        from: gameConn.account, to: USDC_BASE, value: "0x0",
+        data: encodeUsdcTransferWithBuilder(dest, units, CONFIG.BUILDER_CODE)
+      }]});
+      show(st,"info","⏳ Payment sent, waiting for Base to confirm… do not pay again.");
+      await gameWaitReceipt(gameConn.eth, txHash);
+      gameSetPaidPlays(gamePaidPlays() + 1);
+      gamePendingFee = null;
+      if(game.state !== "playing") game.state = "ready";
+      gameDraw(); gameRefreshUI();
+      show(st,"ok","✅ <b>" + esc(feeText) + " USDC received — thank you for supporting the builder!</b> One play is unlocked. Press Play when you are ready. " +
+        '<a href="https://basescan.org/tx/' + esc(txHash) + '" target="_blank" rel="noopener">View transaction ↗</a>');
+      show($("gameStatus"), "ok", "🎮 <b>One play unlocked.</b> Press Play to fly.");
+    }catch(e){
+      show(st,"err","❌ " + esc(plainError(e)) + " No play was unlocked.");
+    }
+    gamePaying = false;
+    document.querySelectorAll("#gameFeeGrid .feebtn").forEach(function(b){ b.disabled = false; });
+  }
+  document.querySelectorAll("#gameFeeGrid .feebtn").forEach(function(b){
+    b.addEventListener("click", function(){ gamePayFee(b.getAttribute("data-fee")); });
+  });
+  gameDraw(); gameRefreshUI();
 
   if(LOCAL_MODE) $("localHint").classList.remove("hidden");
   $("builderStatus").textContent = (CONFIG.BUILDER_CODE || "").trim()
