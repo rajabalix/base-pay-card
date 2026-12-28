@@ -1,7 +1,7 @@
 {
-  "name": "Base Pay Card",
-  "short_name": "Base Pay Card",
-  "description": "Get paid in USDC on Base \u2014 share your card or QR, wallet to wallet.",
+  "name": "Buckme on Base",
+  "short_name": "Buckme",
+  "description": "Pay by link. Claim by link. Swap. Profile. Game. Your wallet, your keys.",
   "start_url": ".",
   "scope": ".",
   "display": "standalone",

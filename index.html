@@ -3,17 +3,20 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Base Pay Card — Get paid in USDC on Base</title>
-<meta name="description" content="Make your free blue payment card for USDC on Base. Share your card or QR code, get paid wallet to wallet.">
+<title>Buckme on Base — Pay by link. Claim by link. Swap. Play.</title>
+<meta name="description" content="One link. Everything on Base. Get paid by link, send money by claim link, swap 200+ verified coins, see your Base score and play. Your wallet, your keys — Buckme never holds your money.">
+<link rel="canonical" href="https://buckmeonbase.xyz/">
 <meta name="theme-color" content="#0000FF">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Base Pay Card — Get paid in USDC on Base">
-<meta property="og:description" content="Make your free blue payment card for USDC on Base. Share your card or QR code, get paid wallet to wallet. No bank, no sign-up.">
-<meta property="og:image" content="icon.png">
+<meta property="og:site_name" content="Buckme on Base">
+<meta property="og:url" content="https://buckmeonbase.xyz/">
+<meta property="og:title" content="Buckme on Base — One link. Everything on Base.">
+<meta property="og:description" content="Pay by link. Claim by link. Swap. Profile. Game. No address copy-paste, no sign-up. Your wallet, your keys.">
+<meta property="og:image" content="https://buckmeonbase.xyz/icon.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Base Pay Card — Get paid in USDC on Base">
-<meta name="twitter:description" content="Your blue payment card for USDC on Base. Scan, pay, done — wallet to wallet.">
-<meta name="twitter:image" content="icon.png">
+<meta name="twitter:title" content="Buckme on Base — One link. Everything on Base.">
+<meta name="twitter:description" content="Pay by link. Claim by link. Swap. Profile. Game. No address copy-paste, no sign-up.">
+<meta name="twitter:image" content="https://buckmeonbase.xyz/icon.png">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
@@ -547,7 +550,7 @@ var CONFIG = {
 <div class="wrap">
   <header>
     <div class="logo"></div>
-    <div><b>Base Pay Card</b><span>Get paid in USDC on Base — free</span></div>
+    <div><b>Buckme on Base</b><span>Pay by link · Claim by link · Swap · Play</span></div>
   </header>
 
   <nav class="tabs" id="moduleTabs" aria-label="App modules">
@@ -562,7 +565,8 @@ var CONFIG = {
   <main id="creatorView">
     <p class="eyebrow">💳 Pay Card</p>
     <h1>Your blue card.<br><span class="b">Anyone can pay you.</span></h1>
-    <p class="sub">Make your card, share it on X or send the link. People scan the QR and USDC goes straight to your wallet. No sign-up, no fees from us, no bank.</p>
+    <p class="sub">Make your card, share it on X or send the link. People scan the QR and USDC on Base goes straight to your wallet. No sign-up, no fees from us, no bank.</p>
+    <p class="hint"><b>Pay-by-link:</b> share your link, the payer opens it, the amount is already filled — they just approve in their wallet. No address copy-paste, no mistakes.</p>
 
     <div class="cardmount" id="creatorCard"></div>
     <div class="warn" id="demoWarn">👆 This is a <b>demo card</b>. Connect your own wallet below before you share it, so payments come to <b>you</b>.</div>
@@ -614,7 +618,7 @@ var CONFIG = {
   <!-- ============ PAYMENT VIEW ============ -->
   <main id="payView" class="hidden">
     <p class="eyebrow">💳 Pay Card</p>
-    <h1 id="payTitle">Pay with <span class="b">USDC</span></h1>
+    <h1 id="payTitle">Pay with <span class="b">USDC on Base</span></h1>
     <p class="sub" id="paySub">Check the name and address on the card, then pay. Money goes wallet to wallet on Base.</p>
 
     <div class="cardmount" id="payCard"></div>
@@ -623,7 +627,7 @@ var CONFIG = {
       <label for="pAmount">Amount</label>
       <div class="amountwrap">
         <input id="pAmount" type="text" inputmode="decimal" placeholder="0.00">
-        <span class="cur">USDC</span>
+        <span class="cur">USDC on Base</span>
       </div>
       <p class="hint" id="pNoteLine"></p>
       <p class="hint">To: <b id="pTo" style="word-break:break-all"></b></p>
@@ -653,7 +657,7 @@ var CONFIG = {
         <section class="method" id="manualMethod">
           <h2>Or copy the address</h2>
           <p class="hint">Works from any wallet, and from an exchange that lets you withdraw USDC on Base.</p>
-          <div class="netline"><span>Network: Base</span><span>Token: USDC</span></div>
+          <div class="netline"><span>Network: Base</span><span>Token: USDC on Base</span></div>
           <div class="addrbox" id="manualAddress"></div>
           <button class="dark" id="copyAddressBtn" type="button" style="width:100%">Copy address</button>
           <p class="hint">⚠️ Choose <b>Base</b> as the network — not Ethereum, not another chain. Money sent on the wrong network can be lost. Exchanges may also have a minimum withdrawal and their own fee.</p>
@@ -671,18 +675,25 @@ var CONFIG = {
 
   <!-- ============ CLAIM LINK VIEW ============ -->
   <main id="claimView" class="hidden">
-    <p class="eyebrow">🎁 Claim Link <span class="soon" id="claimSoonBadge2">Coming soon</span></p>
-    <h1>Send USDC with a <span class="b">link.</span></h1>
-    <p class="sub" id="claimSub">Load USDC into a link and send it to anyone. They open it and claim to any wallet — no address needed. Unclaimed money can come back to you.</p>
+    <p class="eyebrow">🎁 Claim Link · Gift Link <span class="soon" id="claimSoonBadge2">Coming soon</span></p>
+    <h1>Gift Link — send USDC on Base<br>with a <span class="b">link.</span></h1>
+    <p class="sub" id="claimSub">Send USDC on Base as a gift, by link. Load it, copy the gift link, send it to anyone — they collect it into their wallet. No wallet address needed.</p>
     <div class="claimbanner hidden" id="claimBanner" role="status">
-      <div class="big">🎁 You received money!</div>
+      <div class="big" id="claimBannerBig">🎁 You received money!</div>
       <div class="amt hidden" id="claimBannerAmount"></div>
       <div class="small" id="claimBannerSmall">Someone sent you USDC on Base. Follow the 4 easy steps below to collect it into your wallet.</div>
     </div>
     <section class="panel" id="claimCreatePanel">
-      <div class="warn">⚠️ <b>A claim link is like cash.</b> Whoever opens it first can take the USDC. Send it privately, only to the person you mean to pay.</div>
+      <h2 style="font-size:17px">How a Gift Link works</h2>
+      <ol class="claimsteps" style="margin-top:8px">
+        <li><span><b>Load USDC on Base</b> — type the gift amount below and create the link.</span></li>
+        <li><span><b>Copy the gift link</b> and send it to anyone — WhatsApp, X, anywhere.</span></li>
+        <li><span><b>They open it,</b> connect their wallet, tap <b>Step 1 — Lock</b>, then <b>Step 2 — Collect</b>. The gift lands in their wallet. No address needed from them.</span></li>
+        <li><span><b>Not claimed?</b> Take it back anytime with refund below — the money returns to your wallet.</span></li>
+      </ol>
+      <div class="warn">⚠️ <b>A claim link is like cash.</b> Whoever opens it first can take the USDC on Base. Send it privately, only to the person you mean to pay.</div>
       <label for="cAmount">Amount to load</label>
-      <div class="amountwrap"><input id="cAmount" type="text" inputmode="decimal" placeholder="10"><span class="cur">USDC</span></div>
+      <div class="amountwrap"><input id="cAmount" type="text" inputmode="decimal" placeholder="10"><span class="cur">USDC on Base</span></div>
       <label for="cExpiry">Link expires in</label>
       <select id="cExpiry">
         <option value="3600">1 hour</option>
@@ -699,24 +710,24 @@ var CONFIG = {
       </div>
     </section>
     <section class="panel" id="claimRedeemPanel">
-      <h2 style="font-size:17px">Claim USDC</h2>
+      <h2 style="font-size:17px">Claim USDC on Base</h2>
       <ol class="claimsteps hidden" id="claimSteps">
         <li><span><b>Connect your wallet</b> — tap your wallet's name below and this page opens inside that wallet app (on a computer, tap the wallet found in your browser). Connecting only shares your address.</span></li>
         <li><span><b>Tap “Step 1 — Lock my claim”</b> and confirm in your wallet. Small gas fee in ETH on Base.</span></li>
         <li><span><b>Wait a few seconds</b> — this page tells you when you are ready.</span></li>
-        <li><span><b>Tap “Step 2 — Collect USDC”</b> and confirm. The money lands in your wallet. 🎉</span></li>
+        <li><span><b>Tap “Step 2 — Collect USDC on Base”</b> and confirm. The money lands in your wallet. 🎉</span></li>
       </ol>
       <p class="hint hidden" id="claimSameWallet">⚠️ Use the <b>same wallet and same browser</b> for both steps. You need a tiny bit of ETH on Base for gas. Never share your private key or seed phrase — nobody needs it to pay you.</p>
-      <p class="hint" id="claimRedeemHint">Opened a claim link? Claiming takes <b>two small steps</b> so nobody can steal the claim by copying it: <b>Step 1</b> locks your claim to your wallet (nothing is revealed), wait a few seconds, then <b>Step 2</b> collects the USDC. You pay a tiny gas fee in ETH on Base for each step. Use the same wallet and browser for both steps.</p>
+      <p class="hint" id="claimRedeemHint">Opened a claim link? Claiming takes <b>two small steps</b> so nobody can steal the claim by copying it: <b>Step 1</b> locks your claim to your wallet (nothing is revealed), wait a few seconds, then <b>Step 2</b> collects the USDC on Base. You pay a tiny gas fee in ETH on Base for each step. Use the same wallet and browser for both steps.</p>
       <p class="hint" id="claimWalletHint">📱 <b>On phone Chrome?</b> Tap your wallet's name — this page (with your claim link) will open inside that wallet app, then do Step 1 and Step 2 there.</p>
       <div id="claimWalletPicker"></div>
       <div class="btns"><button class="primary wide" id="claimCommitBtn" type="button">Step 1 — Lock my claim</button></div>
-      <div class="btns"><button class="dark wide" id="claimRevealBtn" type="button">Step 2 — Collect USDC</button></div>
+      <div class="btns"><button class="dark wide" id="claimRevealBtn" type="button">Step 2 — Collect USDC on Base</button></div>
       <div class="status" id="claimRedeemStatus"></div>
     </section>
     <section class="panel" id="claimRefundPanel">
       <h2 style="font-size:17px">Take your money back (refund)</h2>
-      <p class="hint">Paste your claim link (or its secret) and refund unclaimed USDC to the wallet that created it.</p>
+      <p class="hint">Paste your claim link (or its secret) and refund unclaimed USDC on Base to the wallet that created it.</p>
       <label for="cRefundInput">Claim link or secret</label>
       <input id="cRefundInput" type="text" autocapitalize="none" spellcheck="false" placeholder="Paste claim link…">
       <div class="btns"><button class="ghost wide" id="claimRefundBtn" type="button">Refund to sender wallet</button></div>
@@ -780,7 +791,7 @@ var CONFIG = {
         <div class="btns"><button class="ghost wide" id="tokenPickerClose" type="button">Close ✕</button></div>
       </div></div>
 
-      <div class="gaswarn hidden" id="swapGasWarn">⛽ You need a little ETH on Base for gas. Your ETH balance is 0, so no transaction can go through yet. Send a small amount of ETH (on Base) to your wallet first.</div>
+      <div class="gaswarn hidden" id="swapGasWarn">⛽ You need a little ETH on Base for gas. Your ETH on Base balance is 0, so no transaction can go through yet. Send a small amount of ETH on Base to your wallet first.</div>
       <div class="steps2" id="swapSteps">
         <div class="st" id="stepApprove">1 · Approve<small id="stepApproveSub">only if needed</small></div>
         <span class="arr">→</span>
@@ -841,7 +852,7 @@ var CONFIG = {
           <div class="profgrid">
             <div class="profstat"><b id="profTx">—</b><span>Transactions sent</span></div>
             <div class="profstat"><b id="profTokens">—</b><span>Tokens held</span></div>
-            <div class="profstat"><b id="profEth">—</b><span>ETH balance</span></div>
+            <div class="profstat"><b id="profEth">—</b><span>ETH on Base balance</span></div>
             <div class="profstat" id="profNftStat" style="display:none"><b id="profNfts">—</b><span>NFTs held</span></div>
             <div class="profstat" id="profTxTotalStat" style="display:none"><b id="profTxTotal">—</b><span>Total transactions</span></div>
             <div class="profstat" id="profTransfersStat" style="display:none"><b id="profTransfers">—</b><span>Token transfers</span></div>
@@ -898,15 +909,15 @@ var CONFIG = {
           <h2 style="font-size:17px;letter-spacing:-.02em">Play fee</h2>
           <p class="hint" style="margin-top:6px">Your first try is free. After that, each play costs a small fee in USDC on Base — pick the amount yourself, every time. Paying 0.1 every time is completely fine.</p>
           <div class="feegrid" id="gameFeeGrid">
-            <button class="feebtn" type="button" data-fee="0.1">0.1<small>USDC</small></button>
-            <button class="feebtn" type="button" data-fee="1">1<small>USDC</small></button>
-            <button class="feebtn" type="button" data-fee="5">5<small>USDC</small></button>
-            <button class="feebtn" type="button" data-fee="10">10<small>USDC</small></button>
+            <button class="feebtn" type="button" data-fee="0.1">0.1<small>USDC on Base</small></button>
+            <button class="feebtn" type="button" data-fee="1">1<small>USDC on Base</small></button>
+            <button class="feebtn" type="button" data-fee="5">5<small>USDC on Base</small></button>
+            <button class="feebtn" type="button" data-fee="10">10<small>USDC on Base</small></button>
           </div>
           <p class="hint" id="gameWalletLine" style="margin-top:10px">Wallet not connected yet. Tap a fee and connect — connecting only shares your address, and you approve the exact fee inside your own wallet.</p>
           <div id="gameWalletPicker" class="hidden"></div>
           <div class="status" id="gamePayStatus"></div>
-          <p class="hint gamecopy"><b>1 free try. After that, pick your fee — 0.1, 1, 5 or 10 USDC.</b> Every fee goes to the builder to keep building Buckme and buy a server when users come. Play, and support a passionate builder. 🔵</p>
+          <p class="hint gamecopy"><b>1 free try. After that, pick your fee — 0.1, 1, 5 or 10 USDC on Base.</b> Every fee goes to the builder to keep building Buckme and buy a server when users come. Play, and support a passionate builder. 🔵</p>
           <p class="hint">The fee goes wallet to wallet on Base — no contract holds it. You also need a tiny bit of ETH on Base for gas. The free try is remembered in this browser only, so clearing browser data brings it back; paid plays are remembered here too.</p>
         </div>
       </div>
@@ -4087,7 +4098,7 @@ var qrcode = function() {
     var st = $("claimCreateStatus"), btn = this, cfg = claimConfig();
     if(!isRealAddress(cfg.contract)){ claimNotReady(st); return; }
     var units = parseUsdcAmount($("cAmount").value);
-    if(!units){ show(st,"err","Type a real USDC amount first, like 10 or 2.50."); $("cAmount").focus(); return; }
+    if(!units){ show(st,"err","Type a real USDC on Base amount first, like 10 or 2.50."); $("cAmount").focus(); return; }
     btn.disabled = true;
     try{
       show(st,"info","Connecting your wallet…");
@@ -4098,7 +4109,7 @@ var qrcode = function() {
       var secret = "0x" + Array.from(secretBytes).map(function(b){return b.toString(16).padStart(2,"0");}).join("");
       var linkId = claimLinkId(secret);
       var expiry = Math.floor(Date.now()/1000) + parseInt($("cExpiry").value,10);
-      show(st,"info","Step 1 of 2: approve USDC in your wallet…");
+      show(st,"info","Step 1 of 2: approve USDC on Base in your wallet…");
       var approveTx = await conn.eth.request({ method:"eth_sendTransaction", params:[{
         from:conn.account, to:cfg.usdc, value:"0x0",
         data: appendBuilderSuffix(encodeApprove(cfg.contract, units), CONFIG.BUILDER_CODE)
@@ -4115,7 +4126,7 @@ var qrcode = function() {
       createdClaimLink = buildClaimLink(location.href, secret);
       $("claimLinkText").textContent = createdClaimLink;
       $("claimLinkBox").classList.remove("hidden");
-      show(st,"ok","✅ Claim link created with <b>" + esc($("cAmount").value.trim()) + " USDC</b>. Send it privately — whoever opens it first can claim. Keep a copy: if you lose the link before expiry, refund needs the secret inside it.");
+      show(st,"ok","✅ Claim link created with <b>" + esc($("cAmount").value.trim()) + " USDC on Base</b>. Send it privately — whoever opens it first can claim. Keep a copy: if you lose the link before expiry, refund needs the secret inside it.");
     }catch(e){ show(st,"err","❌ " + esc(plainError(e))); }
     btn.disabled = false;
   });
@@ -4133,7 +4144,7 @@ var qrcode = function() {
       try{ receipt = await eth.request({ method:"eth_getTransactionReceipt", params:[txHash] }); }catch(e){}
       if(receipt){
         if(receipt.status === "0x1") return receipt;
-        throw { message:"Transaction failed onchain. No USDC moved." };
+        throw { message:"Transaction failed onchain. No money moved." };
       }
     }
     throw { message:"Still confirming — check your wallet activity before trying again, so you do not pay twice." };
@@ -4183,20 +4194,26 @@ var qrcode = function() {
       var amount = BigInt("0x" + word(1));
       var expiry = Number(BigInt("0x" + word(2)));
       var settled = BigInt("0x" + word(3)) !== 0n;
-      var amtEl = $("claimBannerAmount"), small = $("claimBannerSmall");
+      var amtEl = $("claimBannerAmount"), small = $("claimBannerSmall"), big = $("claimBannerBig");
       if(/^0x0+$/.test(sender)){
-        small.innerHTML = "⚠️ This link does not match any claim on Base. Check you opened the full link the sender gave you — it ends with <b>#claim=…</b> — and ask them to resend it if needed.";
+        big.textContent = "⚠️ This link does not match";
+        small.innerHTML = "This link does not match any claim on Base. Check you opened the full link the sender gave you — it ends with <b>#claim=…</b> — and ask them to resend it if needed.";
+        $("claimSteps").classList.add("hidden");
+        $("claimCommitBtn").disabled = true;
+        $("claimRevealBtn").disabled = true;
         return;
       }
-      amtEl.textContent = formatUnits(amount, 6) + " USDC";
+      amtEl.textContent = formatUnits(amount, 6) + " USDC on Base";
       amtEl.classList.remove("hidden");
       if(settled){
-        small.innerHTML = "This link has already been claimed or refunded, so there is nothing left to collect. If that was not you, tell the sender — a claim link is like cash, whoever opens it first can take it.";
+        big.textContent = "🔒 This link is already used";
+        small.innerHTML = "It has already been claimed or refunded, so there is nothing left to collect. If that was not you, tell the sender — a claim link is like cash, whoever opens it first can take it.";
         $("claimSteps").classList.add("hidden");
         $("claimCommitBtn").disabled = true;
         $("claimRevealBtn").disabled = true;
       } else if(expiry * 1000 < Date.now()){
-        small.innerHTML = "⏰ This link has expired, so it can no longer be claimed. Ask the sender to make you a new link — their money can be refunded to them.";
+        big.textContent = "⏰ This link has expired";
+        small.innerHTML = "It can no longer be claimed. Ask the sender to make you a new link — their money can be refunded to them.";
         $("claimSteps").classList.add("hidden");
         $("claimCommitBtn").disabled = true;
         $("claimRevealBtn").disabled = true;
@@ -4249,7 +4266,7 @@ var qrcode = function() {
     },
     localNext: "👇 Open the live claim link to collect. On this laptop file there is no money to claim.",
     otherAction: function(){
-      show($("claimRedeemStatus"),"info","Tap your wallet's name above (MetaMask, Coinbase Wallet, OKX…) and this page will open inside that wallet app with your claim link, or use WalletConnect. Claiming needs a connected wallet so the USDC can land in it.");
+      show($("claimRedeemStatus"),"info","Tap your wallet's name above (MetaMask, Coinbase Wallet, OKX…) and this page will open inside that wallet app with your claim link, or use WalletConnect. Claiming needs a connected wallet so the USDC on Base can land in it.");
     }
   });
   async function claimConnect(st, cfg){
@@ -4286,7 +4303,7 @@ var qrcode = function() {
         if(bn !== null && bn >= commitBlock + 2) break;
         if(bn !== null) show(st,"info","✅ Step 1 locked. Waiting for 2 blocks… now at block " + bn + ", ready at " + (commitBlock + 2) + ".");
       }
-      show(st,"ok","✅ <b>Ready.</b> Now tap <b>Step 2 — Collect USDC</b> with the same wallet.");
+      show(st,"ok","✅ <b>Ready.</b> Now tap <b>Step 2 — Collect USDC on Base</b> with the same wallet.");
     }catch(e){
       show(st,"err","❌ " + esc(plainError(e)) + " If you already did Step 1 with this wallet, just tap Step 2.");
     }
@@ -4302,7 +4319,7 @@ var qrcode = function() {
         show(st,"err","Step 1 has not been done with this wallet in this browser yet. Tap <b>Step 1 — Lock my claim</b> first, wait a few seconds, then Step 2. (If you did Step 1 in another browser or wallet, finish there — the lock belongs to that wallet.)");
         btn.disabled = false; return;
       }
-      show(st,"info","Step 2: confirm in your wallet. You pay a tiny gas fee; the USDC comes to <b>" + esc(shortAddress(conn.account)) + "</b>.");
+      show(st,"info","Step 2: confirm in your wallet. You pay a tiny gas fee in ETH on Base; the USDC on Base comes to <b>" + esc(shortAddress(conn.account)) + "</b>.");
       var tx = await conn.eth.request({ method:"eth_sendTransaction", params:[{
         from:conn.account, to:cfg.contract, value:"0x0",
         data: appendBuilderSuffix(encodeRevealClaim(claimSecretFromUrl, salt), CONFIG.BUILDER_CODE)
@@ -4310,7 +4327,8 @@ var qrcode = function() {
       show(st,"info","Collecting, waiting to confirm…");
       await waitReceipt(conn.eth, tx);
       clearClaimSalt(conn.account);
-      show(st,"ok","✅ Claimed! The USDC is in your wallet. This link is now used up.");
+      $("claimBannerBig").textContent = "✅ Claimed!";
+      show(st,"ok","✅ Claimed! The USDC on Base is in your wallet. This link is now used up.");
     }catch(e){
       show(st,"err","❌ " + esc(plainError(e)) + " If it says too young, wait a few seconds and tap Step 2 again. If already settled or expired, the link was already claimed or refunded.");
     }
@@ -4492,7 +4510,7 @@ var qrcode = function() {
     $("sFromAmount").value = formatUnits(units, swapFrom.decimals);
     lastQuote = null; swapAllowance = null;
     show($("swapStatus"),"info","MAX set: <b>" + esc(formatUnits(units, swapFrom.decimals)) + " " + esc(swapFrom.symbol) + "</b>" +
-      (isEth ? " (kept 0.0002 ETH aside for gas)." : ".") + " Now get a quote.");
+      (isEth ? " (kept 0.0002 ETH on Base aside for gas)." : ".") + " Now get a quote.");
     updateSwapButtons();
   }
 
@@ -4760,7 +4778,7 @@ var qrcode = function() {
       try{
         var wei = BigInt(q.gas) * BigInt(q.gasPrice);
         var eth = formatUnits(wei, 18);
-        return "≈ " + eth + " ETH" + (q.gasUsd ? " (~$" + Number(q.gasUsd).toFixed(3) + ")" : "");
+        return "≈ " + eth + " ETH on Base" + (q.gasUsd ? " (~$" + Number(q.gasUsd).toFixed(3) + ")" : "");
       }catch(e){}
     }
     if(q.gasUsd) return "≈ $" + Number(q.gasUsd).toFixed(3);
@@ -4834,7 +4852,7 @@ var qrcode = function() {
     if(swapBusy){ btn.textContent = "Working… check your wallet"; btn.classList.add("off"); return; }
     if(!swapConn){ btn.textContent = "Connect wallet"; btn.classList.add("off"); return; }
     if(swapBal.eth != null && swapBal.eth === 0n){
-      btn.textContent = "You need ETH for gas"; btn.classList.add("off"); return;
+      btn.textContent = "You need ETH on Base for gas"; btn.classList.add("off"); return;
     }
     if(insufficient()){
       btn.textContent = "Insufficient " + swapFrom.symbol + " balance"; btn.classList.add("off"); return;
@@ -4901,7 +4919,7 @@ var qrcode = function() {
       return;
     }
     if(swapBal.eth != null && swapBal.eth === 0n){
-      show(st,"err","⛽ You need a little ETH on Base for gas. Your ETH balance is 0 — send a small amount of ETH (on Base) to <b>" + esc(shortAddress(swapConn.account)) + "</b>, then try again.");
+      show(st,"err","⛽ You need a little ETH on Base for gas. Your ETH on Base balance is 0 — send a small amount of ETH on Base to <b>" + esc(shortAddress(swapConn.account)) + "</b>, then try again.");
       return;
     }
     if(insufficient()){
@@ -4980,7 +4998,7 @@ var qrcode = function() {
 
     renderCard($("payCard"), { name:name, handle:handle, address:to, link:location.href, demo:!isRealAddress(to) });
     $("pTo").textContent = to || "—";
-    if(name) $("payTitle").innerHTML = "Pay " + esc(name.split(/\s+/)[0]) + ' <span class="b">USDC</span>';
+    if(name) $("payTitle").innerHTML = "Pay " + esc(name.split(/\s+/)[0]) + ' <span class="b">USDC on Base</span>';
     if(note) $("pNoteLine").innerHTML = "For: <b>" + esc(note) + "</b> <span style='opacity:.75'>(note is only shown here, not saved onchain)</span>";
     if(amount && parseUsdcAmount(amount)) $("pAmount").value = amount;
 
@@ -5067,9 +5085,9 @@ var qrcode = function() {
           try{ receipt = await eth.request({ method:"eth_getTransactionReceipt", params:[txHash] }); }catch(e){}
           if(receipt){
             if(receipt.status === "0x1")
-              show(walletStatus,"ok",'✅ Paid! ' + esc($("pAmount").value.trim()) + ' USDC is on its way to ' + esc(name || shortAddress(to)) + '.<br><a href="'+scan+'" target="_blank" rel="noopener">Receipt on Basescan</a>');
+              show(walletStatus,"ok",'✅ Paid! ' + esc($("pAmount").value.trim()) + ' USDC on Base is on its way to ' + esc(name || shortAddress(to)) + '.<br><a href="'+scan+'" target="_blank" rel="noopener">Receipt on Basescan</a>');
             else
-              show(walletStatus,"err",'❌ The transaction failed onchain, so the USDC did not move. <a href="'+scan+'" target="_blank" rel="noopener">See why on Basescan</a>');
+              show(walletStatus,"err",'❌ The transaction failed onchain, so the money did not move. <a href="'+scan+'" target="_blank" rel="noopener">See why on Basescan</a>');
             button.disabled = false; return;
           }
         }
@@ -5696,6 +5714,31 @@ var qrcode = function() {
     if(window.cancelAnimationFrame) cancelAnimationFrame(id); else clearTimeout(id);
   }
   var GW = 400, GH = 520, GROUND_H = 56;
+  /* Gentle physics (rajab, 27 Dec): small flap, soft gravity, capped
+     fall, wider gap, slower pipes — a bit up, a bit down. */
+  var GAME_FLAP = -5.0, GAME_GRAVITY = 0.26, GAME_MAX_FALL = 6,
+      GAME_GAP = 185, GAME_PIPE_SPEED = 1.9;
+  /* Difficulty ramp (rajab, 27 Dec): start feel stays exactly as
+     tuned for the first 5 points, then the gap tightens and pipes
+     speed up — more at 10, more at 15, quite hard by 20 — gradually,
+     point by point, and capped, so even score 1000 is never
+     impossible. Gap floor 145 is ~5.6x the bird hitbox diameter
+     (26); speed caps at 2.6. */
+  var GAME_GAP_MIN = 145, GAME_SPEED_MAX = 2.6;
+  function gameDifficulty(score){
+    var sc = Math.max(0, score || 0), gap, speed;
+    if(sc <= 5) gap = GAME_GAP;                                      /* 185 */
+    else if(sc <= 10) gap = GAME_GAP - (sc - 5) * (17 / 5);          /* 185 -> 168 */
+    else if(sc <= 15) gap = 168 - (sc - 10) * (13 / 5);              /* 168 -> 155 */
+    else if(sc <= 20) gap = 155 - (sc - 15) * (7 / 5);               /* 155 -> 148 */
+    else gap = Math.max(GAME_GAP_MIN, 148 - (sc - 20) * 0.3);        /* -> 145 floor at 30 */
+    if(sc <= 5) speed = GAME_PIPE_SPEED;                             /* 1.9 */
+    else if(sc <= 10) speed = GAME_PIPE_SPEED + (sc - 5) * (0.25 / 5); /* 1.9 -> 2.15 */
+    else if(sc <= 15) speed = 2.15 + (sc - 10) * (0.2 / 5);          /* 2.15 -> 2.35 */
+    else if(sc <= 20) speed = 2.35 + (sc - 15) * (0.15 / 5);         /* 2.35 -> 2.5 */
+    else speed = Math.min(GAME_SPEED_MAX, 2.5 + (sc - 20) * 0.01);   /* -> 2.6 cap at 30 */
+    return { gap: gap, speed: speed };
+  }
   var game = { state:"ready", birdY:GH/2, vel:0, pipes:[], score:0, frame:0, raf:0, lastTs:0 };
   var gameBest = Math.max(0, parseInt(gameStore(GAME_BEST_KEY) || "0", 10) || 0);
 
@@ -5727,15 +5770,16 @@ var qrcode = function() {
     });
     /* pipes — Base blue */
     game.pipes.forEach(function(pp){
+      var pg = pp.gap || GAME_GAP; /* this pipe's own gap, fixed at spawn */
       gtx.fillStyle = "#0000ff";
       gtx.fillRect(pp.x, 0, 68, pp.gapY);
-      gtx.fillRect(pp.x, pp.gapY + 138, 68, GH - GROUND_H - pp.gapY - 138);
+      gtx.fillRect(pp.x, pp.gapY + pg, 68, GH - GROUND_H - pp.gapY - pg);
       gtx.fillStyle = "#0000b8";
       gtx.fillRect(pp.x - 3, pp.gapY - 26, 74, 26);
-      gtx.fillRect(pp.x - 3, pp.gapY + 138, 74, 26);
+      gtx.fillRect(pp.x - 3, pp.gapY + pg, 74, 26);
       gtx.fillStyle = "rgba(255,255,255,.25)";
       gtx.fillRect(pp.x + 8, 0, 10, pp.gapY);
-      gtx.fillRect(pp.x + 8, pp.gapY + 138, 10, GH - GROUND_H - pp.gapY - 138);
+      gtx.fillRect(pp.x + 8, pp.gapY + pg, 10, GH - GROUND_H - pp.gapY - pg);
     });
     /* ground */
     gtx.fillStyle = "#0052ff"; gtx.fillRect(0, GH-GROUND_H, GW, GROUND_H);
@@ -5743,7 +5787,7 @@ var qrcode = function() {
     for(var gx = -(game.frame*2 % 36); gx < GW; gx += 36) gtx.fillRect(gx, GH-GROUND_H, 18, 8);
     /* bird */
     var bx = 92, by = game.birdY;
-    var tilt = Math.max(-0.45, Math.min(1.1, game.vel / 11));
+    var tilt = Math.max(-0.4, Math.min(0.9, game.vel / 9));
     gtx.save(); gtx.translate(bx, by); gtx.rotate(tilt);
     gtx.fillStyle = "#ffd60a";
     gtx.beginPath(); gtx.ellipse(0, 0, 19, 15, 0, 0, Math.PI*2); gtx.fill();
@@ -5788,8 +5832,9 @@ var qrcode = function() {
     game.birdY = GH/2 - 30; game.vel = 0; game.pipes = []; game.score = 0; game.frame = 0;
   }
   function gameSpawnPipe(){
-    var gapY = 70 + Math.random() * (GH - GROUND_H - 138 - 150);
-    game.pipes.push({ x: GW + 10, gapY: gapY, scored:false });
+    var gap = gameDifficulty(game.score).gap;
+    var gapY = 64 + Math.random() * (GH - GROUND_H - gap - 140);
+    game.pipes.push({ x: GW + 10, gapY: gapY, gap: gap, scored:false });
   }
   function gameEnd(){
     game.state = "over";
@@ -5798,21 +5843,22 @@ var qrcode = function() {
     gameDraw(); gameRefreshUI();
     show($("gameStatus"), "info", "🐦 <b>Game over — score " + game.score + ".</b> " +
       (gamePaidPlays() > 0 ? "You have " + gamePaidPlays() + " paid play(s) left — press Play to fly again." :
-       "Pick a play fee on the right to fly again — 0.1 USDC is enough, every time."));
+       "Pick a play fee on the right to fly again — 0.1 USDC on Base is enough, every time."));
   }
   function gameStep(ts){
     if(game.state !== "playing") return;
     var dt = Math.min(50, ts - (game.lastTs || ts)) / 16.7;
     game.lastTs = ts; game.frame += dt;
-    game.vel += 0.52 * dt;
+    game.vel = Math.min(GAME_MAX_FALL, game.vel + GAME_GRAVITY * dt);
     game.birdY += game.vel * dt;
-    if(game.pipes.length === 0 || game.pipes[game.pipes.length-1].x < GW - 190) gameSpawnPipe();
-    var bx = 92, r = 15, dead = false;
+    if(game.pipes.length === 0 || game.pipes[game.pipes.length-1].x < GW - 205) gameSpawnPipe();
+    var bx = 92, r = 13, dead = false;
+    var pipeSpeed = gameDifficulty(game.score).speed;
     game.pipes.forEach(function(pp){
-      pp.x -= 2.6 * dt;
+      pp.x -= pipeSpeed * dt;
       if(!pp.scored && pp.x + 68 < bx){ pp.scored = true; game.score++; $("gameScore").textContent = game.score; }
       if(bx + r > pp.x && bx - r < pp.x + 68 &&
-         (game.birdY - r < pp.gapY || game.birdY + r > pp.gapY + 138)) dead = true;
+         (game.birdY - r < pp.gapY || game.birdY + r > pp.gapY + (pp.gap || GAME_GAP))) dead = true;
     });
     game.pipes = game.pipes.filter(function(pp){ return pp.x > -80; });
     if(game.birdY + r >= GH - GROUND_H){ game.birdY = GH - GROUND_H - r; dead = true; }
@@ -5830,19 +5876,19 @@ var qrcode = function() {
       gameSetPaidPlays(gamePaidPlays() - 1);
       show($("gameStatus"), "ok", "🎮 <b>Paid play started.</b> Tap, click or press space to flap. Good luck!");
     } else {
-      show($("gameStatus"), "info", "🔒 <b>Your free try is used.</b> Pick a play fee on the right — 0.1, 1, 5 or 10 USDC, your choice every time — and one confirmed payment unlocks one play.");
+      show($("gameStatus"), "info", "🔒 <b>Your free try is used.</b> Pick a play fee on the right — 0.1, 1, 5 or 10 USDC on Base, your choice every time — and one confirmed payment unlocks one play.");
       gameDraw(); gameRefreshUI();
       return;
     }
     gameReset();
     game.state = "playing";
-    game.vel = -8.6;
+    game.vel = GAME_FLAP;
     game.lastTs = 0;
     gameDraw(); gameRefreshUI();
     gameCancelFrame(game.raf);
     game.raf = gameRequestFrame(gameStep);
   }
-  function gameFlap(){ if(game.state === "playing") game.vel = -8.6; }
+  function gameFlap(){ if(game.state === "playing") game.vel = GAME_FLAP; }
   function gameTabChanged(name){
     if(typeof game === "undefined" || !game) return; /* claim-link boot calls showTab before game init */
     if(name === "game"){
@@ -5880,7 +5926,7 @@ var qrcode = function() {
         $("gameWalletLine").innerHTML = "✅ Connected: <b>" + esc(shortAddress(accounts[0])) + "</b> via " + esc(label) + " on Base.";
         $("gameWalletPicker").classList.add("hidden");
         show(st,"ok","✅ Wallet connected on Base." + (gamePendingFee ?
-          " Now tap the <b>" + esc(gamePendingFee) + " USDC</b> fee button again to pay and unlock one play." :
+          " Now tap the <b>" + esc(gamePendingFee) + " USDC on Base</b> fee button again to pay and unlock one play." :
           " Tap a fee button to pay and unlock one play."));
       }catch(e){ show(st,"err","❌ " + esc(plainError(e))); }
       button.disabled = false;
@@ -5897,7 +5943,7 @@ var qrcode = function() {
       try{ receipt = await eth.request({ method:"eth_getTransactionReceipt", params:[txHash] }); }catch(e){}
       if(receipt){
         if(receipt.status === "0x1") return receipt;
-        throw { message:"Transaction failed onchain. No USDC moved and no play was unlocked." };
+        throw { message:"Transaction failed onchain. No money moved and no play was unlocked." };
       }
       await new Promise(function(r){ setTimeout(r,2000); });
     }
@@ -5916,7 +5962,7 @@ var qrcode = function() {
       gamePendingFee = feeText;
       $("gameWalletPicker").classList.remove("hidden");
       show(st,"info","👇 Connect your wallet first — tap it below. Then tap the <b>" + esc(feeText) +
-        " USDC</b> fee again. Connecting only shares your address; you approve the exact fee inside your own wallet.");
+        " USDC on Base</b> fee again. Connecting only shares your address; you approve the exact fee inside your own wallet.");
       return;
     }
     gamePaying = true;
@@ -5934,7 +5980,7 @@ var qrcode = function() {
         var ethHex = await gameConn.eth.request({ method:"eth_getBalance", params:[gameConn.account, "latest"] });
         if(BigInt(ethHex || "0x0") === 0n) throw { message:"You need a tiny bit of ETH on Base for gas before paying. No money moved." };
       }catch(e){ if(e && /USDC on Base|ETH on Base/.test(String(e.message||""))) throw e; }
-      show(st,"info","Confirm <b>" + esc(feeText) + " USDC</b> in your wallet — it goes to the builder's wallet on Base and unlocks one play.");
+      show(st,"info","Confirm <b>" + esc(feeText) + " USDC on Base</b> in your wallet — it goes to the builder's wallet on Base and unlocks one play.");
       var txHash = await gameConn.eth.request({ method:"eth_sendTransaction", params:[{
         from: gameConn.account, to: USDC_BASE, value: "0x0",
         data: encodeUsdcTransferWithBuilder(dest, units, CONFIG.BUILDER_CODE)
@@ -5945,7 +5991,7 @@ var qrcode = function() {
       gamePendingFee = null;
       if(game.state !== "playing") game.state = "ready";
       gameDraw(); gameRefreshUI();
-      show(st,"ok","✅ <b>" + esc(feeText) + " USDC received — thank you for supporting the builder!</b> One play is unlocked. Press Play when you are ready. " +
+      show(st,"ok","✅ <b>" + esc(feeText) + " USDC on Base received — thank you for supporting the builder!</b> One play is unlocked. Press Play when you are ready. " +
         '<a href="https://basescan.org/tx/' + esc(txHash) + '" target="_blank" rel="noopener">View transaction ↗</a>');
       show($("gameStatus"), "ok", "🎮 <b>One play unlocked.</b> Press Play to fly.");
     }catch(e){
