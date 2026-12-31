@@ -1,0 +1,58 @@
+// SPDX-License-Identifier: MIT
+pragma solidity 0.8.28;
+
+/// @title BuckmeGM — daily GM streak for Buckme on Base
+/// @notice One tiny contract, separate from the game leaderboard
+/// (BuckmeGame). It holds NO money and has NO owner, NO admin, NO
+/// pause, NO upgrade and NO withdraw function. It only records
+/// daily GM streaks: one GM per UTC day; miss a day, streak resets.
+/// @dev Unaudited. It holds no funds, so the worst case is a wrong
+/// streak record — never lost money.
+contract BuckmeGM {
+    struct GmRecord {
+        uint32 streak;   // current streak as of lastDay
+        uint32 best;     // best streak ever
+        uint32 total;    // total GMs ever
+        uint32 lastDay;  // UTC day index (timestamp / 86400) of last GM
+    }
+
+    mapping(address => GmRecord) private _gm;
+
+    event GM(address indexed player, uint32 streak, uint32 day);
+
+    error AlreadyGMedToday();
+
+    /// @notice Say GM once per UTC day. Gas only — no fee, no money moves.
+    /// Streak grows if yesterday was the last GM; any longer gap resets
+    /// the streak to 1. A second GM the same UTC day reverts.
+    function gm() external {
+        uint32 today = uint32(block.timestamp / 1 days);
+        GmRecord storage r = _gm[msg.sender];
+        if (r.lastDay == today && r.total > 0) revert AlreadyGMedToday();
+        if (r.total > 0 && r.lastDay == today - 1) {
+            r.streak += 1;
+        } else {
+            r.streak = 1;
+        }
+        if (r.streak > r.best) r.best = r.streak;
+        r.total += 1;
+        r.lastDay = today;
+        emit GM(msg.sender, r.streak, today);
+    }
+
+    /// @notice Read a wallet's GM record. `streak` is the live streak:
+    /// it reads 0 once a full UTC day has been missed (the stored value
+    /// only resets on the next GM). `gmedToday` tells the UI to say
+    /// "come back tomorrow" instead of sending a reverting transaction.
+    function getGM(address player)
+        external
+        view
+        returns (uint32 streak, uint32 best, uint32 total, uint32 lastDay, bool gmedToday)
+    {
+        GmRecord storage r = _gm[player];
+        uint32 today = uint32(block.timestamp / 1 days);
+        gmedToday = r.total > 0 && r.lastDay == today;
+        streak = (r.total > 0 && r.lastDay + 1 >= today) ? r.streak : 0;
+        return (streak, r.best, r.total, r.lastDay, gmedToday);
+    }
+}

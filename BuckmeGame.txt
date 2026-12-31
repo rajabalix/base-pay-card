@@ -1,0 +1,142 @@
+// SPDX-License-Identifier: MIT
+pragma solidity 0.8.28;
+
+/// @title BuckmeGame — monthly Flappy Bird leaderboard for Buckme on Base
+/// @notice One tiny contract, separate from the GM streak (BuckmeGM).
+/// It holds NO money and has NO owner, NO admin, NO pause, NO upgrade
+/// and NO withdraw function. Game play fees never touch this contract —
+/// they go wallet to wallet to the builder. It only records each
+/// wallet's HIGHEST Flappy Bird score per calendar month, with a
+/// top-20 leaderboard maintained onchain.
+/// @dev Honest limit: a game score is computed in the player's browser
+/// and submitted by the player, so this contract can cap it (MAX_SCORE)
+/// and record it, but cannot prove the run really happened. The app
+/// mitigates with a paid play fee, the score cap, very hard difficulty
+/// past 100, and the builder may ask the monthly winner for a play
+/// video before payout. Unaudited. It holds no funds, so the worst
+/// case is a wrong score record — never lost money.
+contract BuckmeGame {
+    /// @notice Scores above this are rejected outright. The game gets very
+    /// hard past 100, so a score near/above this cap is not credible.
+    uint16 public constant MAX_SCORE = 381;
+
+    /// @notice Leaderboard size: the top 20 wallets of the month.
+    uint8 public constant BOARD_SIZE = 20;
+
+    /// @notice seasonId => player => highest score that season.
+    /// seasonId = year * 12 + (month - 1), UTC calendar month.
+    mapping(uint256 => mapping(address => uint16)) public bestScore;
+
+    mapping(uint256 => address[BOARD_SIZE]) private _topPlayers;
+    mapping(uint256 => uint16[BOARD_SIZE]) private _topScores;
+    mapping(uint256 => uint8) private _topCount;
+
+    event ScoreSubmitted(
+        address indexed player,
+        uint256 indexed season,
+        uint16 score,
+        uint16 best,
+        bool improved
+    );
+
+    error ScoreOutOfRange();
+
+    /// @notice Submit the score from a paid play. Only the wallet's
+    /// HIGHEST score of the month is kept — a lower score changes
+    /// nothing (the call still succeeds and emits improved=false).
+    /// Scores of 0 or above MAX_SCORE revert.
+    function submitScore(uint16 score) external {
+        if (score == 0 || score > MAX_SCORE) revert ScoreOutOfRange();
+        uint256 season = currentSeason();
+        uint16 prevBest = bestScore[season][msg.sender];
+        if (score <= prevBest) {
+            emit ScoreSubmitted(msg.sender, season, score, prevBest, false);
+            return;
+        }
+        bestScore[season][msg.sender] = score;
+        _updateTop20(season, msg.sender, score);
+        emit ScoreSubmitted(msg.sender, season, score, score, true);
+    }
+
+    /// @dev Maintain the season's top 20, highest first. Ties: whoever
+    /// reached the score first stays ahead; a later equal score is
+    /// placed after existing equals.
+    function _updateTop20(uint256 season, address player, uint16 score) internal {
+        address[BOARD_SIZE] storage players = _topPlayers[season];
+        uint16[BOARD_SIZE] storage scores = _topScores[season];
+        uint8 count = _topCount[season];
+
+        // Remove the player's old entry, if any (their best just rose).
+        for (uint8 i = 0; i < count; i++) {
+            if (players[i] == player) {
+                for (uint8 j = i; j + 1 < count; j++) {
+                    players[j] = players[j + 1];
+                    scores[j] = scores[j + 1];
+                }
+                count -= 1;
+                players[count] = address(0);
+                scores[count] = 0;
+                break;
+            }
+        }
+
+        // Find insertion point: first slot with a strictly lower score.
+        uint8 pos = count;
+        for (uint8 i = 0; i < count; i++) {
+            if (score > scores[i]) { pos = i; break; }
+        }
+        if (pos >= BOARD_SIZE) { _topCount[season] = count; return; } // board full, score too low
+
+        uint8 newCount = count < BOARD_SIZE ? count + 1 : BOARD_SIZE;
+        for (uint8 j = newCount - 1; j > pos; j--) {
+            players[j] = players[j - 1];
+            scores[j] = scores[j - 1];
+        }
+        players[pos] = player;
+        scores[pos] = score;
+        _topCount[season] = newCount;
+    }
+
+    /// @notice Top 20 of a season, highest first. Slots past `count`
+    /// are zero. Old seasons stay readable forever.
+    function getTop20(uint256 season)
+        external
+        view
+        returns (address[BOARD_SIZE] memory players, uint16[BOARD_SIZE] memory scores, uint8 count)
+    {
+        return (_topPlayers[season], _topScores[season], _topCount[season]);
+    }
+
+    /// @notice Top 20 of the current month, with the season id.
+    function getCurrentTop20()
+        external
+        view
+        returns (uint256 season, address[BOARD_SIZE] memory players, uint16[BOARD_SIZE] memory scores, uint8 count)
+    {
+        season = currentSeason();
+        return (season, _topPlayers[season], _topScores[season], _topCount[season]);
+    }
+
+    // ---------------- Season (UTC calendar month) ----------------
+
+    function currentSeason() public view returns (uint256) {
+        return seasonOf(block.timestamp);
+    }
+
+    /// @notice seasonId = year * 12 + (month - 1) for a Unix timestamp,
+    /// UTC. Civil-from-days algorithm (Howard Hinnant), exact for all
+    /// realistic dates including leap years — no 30-day drift, so the
+    /// board really does reset on the 1st of each month.
+    function seasonOf(uint256 timestamp) public pure returns (uint256) {
+        uint256 z = timestamp / 1 days + 719468;
+        uint256 era = z / 146097;
+        uint256 doe = z - era * 146097;                                  // [0, 146096]
+        uint256 yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365; // [0, 399]
+        uint256 y = yoe + era * 400;
+        uint256 doy = doe - (365 * yoe + yoe / 4 - yoe / 100);           // [0, 365]
+        uint256 mp = (5 * doy + 2) / 153;                                // [0, 11]
+        uint256 m = mp < 10 ? mp + 3 : mp - 9;                           // [1, 12]
+        if (m <= 2) y += 1;
+        return y * 12 + (m - 1);
+    }
+}

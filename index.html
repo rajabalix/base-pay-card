@@ -43,10 +43,24 @@ var CONFIG = {
      Both must be set; fee is shown to the user in the quote. */
   SWAP_FEE_BPS: 0,
   SWAP_FEE_RECEIVER: "",
-  /* Game tab: Flappy Bird play fee (0.1 / 1 / 5 / 10 USDC on Base) goes
-     straight to this wallet, wallet to wallet, no contract. Rajab:
-     confirm this is YOUR wallet before committing — change it here if not. */
-  GAME_FEE_WALLET: "0xE1A5d6D07fc16972648669D519fF29b432EA03D1"
+  /* Game tab: 0.1 USDC on Base buys 1 try; separate support buttons
+     (1 / 5 / 10) are builder support only, no try attached. All go
+     straight to this wallet, wallet to wallet, no contract. */
+  GAME_FEE_WALLET: "0xE1A5d6D07fc16972648669D519fF29b432EA03D1",
+  /* Two separate contracts, neither holds money:
+     GM_CONTRACT (BuckmeGM.sol) = daily GM streak.
+     GAME_CONTRACT (BuckmeGame.sol) = monthly leaderboard.
+     Both deployed by rajab on Base mainnet 2026-12-31
+     (compiler v0.8.28, optimization 200, no constructor args). */
+  GM_CONTRACT: "0xbe0371D4163c0332edd7E01d929CAED2351Be80e",
+  GAME_CONTRACT: "0x1e96A08e3c3ff3012F4F4336Ee41b57302A1600E",
+  /* Owner view (rajab's main wallet): when THIS wallet is connected,
+     the leaderboard shows full addresses + each wallet's GM streak,
+     so rajab can check both records and pay the winner himself.
+     Everyone else sees truncated addresses only, no streak column,
+     no copy button. This is UI-level hiding only — the contract
+     data itself is public on Basescan either way. */
+  OWNER_ADDRESS: "0x36bd18c34f58863cc75092405f585ae9889a6744"
 };
 </script>
 <style>
@@ -373,7 +387,7 @@ var CONFIG = {
   label{margin:10px 0 5px}
   input[type=text],input[type=number],input:not([type]),select{padding:10px 12px}
   button,.btn{padding:11px 14px}
-  .tabs{grid-template-columns:repeat(5,1fr);margin:8px 0 12px;padding:5px}
+  .tabs{grid-template-columns:repeat(6,1fr);margin:8px 0 12px;padding:5px}
   .tabs button{padding:9px 4px}
   footer{margin-top:16px}
   .warn,.status{margin-top:10px;padding:10px 12px}
@@ -488,14 +502,74 @@ var CONFIG = {
     box-shadow:0 14px 34px rgba(0,0,255,.16)}
   .gamescorebar{display:flex;gap:10px;justify-content:center;margin:12px 0 4px;font-weight:850}
   .gamescorebar span{background:#f2f4ff;border:1.5px solid var(--line);border-radius:99px;padding:6px 16px;font-size:14px}
-  .feegrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+  .feegrid{margin-top:10px}
   .feebtn{padding:14px 4px;border-radius:16px;border:1.5px solid var(--line);background:#fff;
     font-weight:900;font-size:16px;color:var(--ink);cursor:pointer}
   .feebtn small{display:block;font-size:11px;font-weight:750;color:var(--muted);margin-top:2px}
   .feebtn:hover{border-color:var(--blue)}
   .feebtn:disabled{opacity:.55;cursor:wait}
+  /* One main play button (0.1); support amounts smaller below it */
+  .feemain{display:block;width:100%;padding:18px 10px;font-size:21px;background:var(--blue);
+    border-color:var(--blue);color:#fff;box-shadow:0 10px 26px rgba(0,82,255,.28)}
+  .feemain small{color:rgba(255,255,255,.88);font-size:12px}
+  .feemain:hover{filter:brightness(1.07)}
+  .supportlabel{margin:14px 0 0;text-align:center}
+  .feesupport{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+  .feesupport .feebtn{padding:9px 4px;font-size:14px;background:#f2f4ff}
+  /* Builder support: completely separate from the game controls */
+  .supportbox{margin-top:16px;border:1.5px dashed var(--line);border-radius:16px;padding:14px;background:#fbfbff}
+  .supportbox h2{font-size:17px;letter-spacing:-.02em}
+  .gmstreakbig{font-size:44px;font-weight:950;letter-spacing:-.03em;text-align:center;margin:8px 0 2px}
+  .gmstreakbig small{display:block;font-size:14px;font-weight:800;color:var(--muted);letter-spacing:0}
+  /* Floating "Chance increased" popup: floats up from the action, then fades.
+     Fixed position + pointer-events none = no layout shift, never blocks taps. */
+  .floatpop{position:fixed;z-index:9999;pointer-events:none;white-space:nowrap;
+    background:var(--blue);color:#fff;font-weight:900;font-size:17px;letter-spacing:-.01em;
+    padding:12px 22px;border-radius:99px;box-shadow:0 12px 32px rgba(0,82,255,.38);opacity:0;
+    transform:translate(-50%,-100%)}
+  .floatpop.go{animation:floatpop 2.4s ease-out forwards}
+  @keyframes floatpop{
+    0%{opacity:0;transform:translate(-50%,calc(-100% + 16px)) scale(.92)}
+    14%{opacity:1;transform:translate(-50%,-100%) scale(1)}
+    70%{opacity:1}
+    100%{opacity:0;transform:translate(-50%,calc(-100% - 58px)) scale(1.02)}}
+  @media (prefers-reduced-motion:reduce){
+    .floatpop.go{animation:floatpopfade 2.4s ease-out forwards}
+    @keyframes floatpopfade{
+      0%{opacity:0;transform:translate(-50%,-100%)}
+      14%{opacity:1;transform:translate(-50%,-100%)}
+      70%{opacity:1;transform:translate(-50%,-100%)}
+      100%{opacity:0;transform:translate(-50%,-100%)}}}
   .gamecopy{margin-top:14px;line-height:1.6}
-  @media (max-width:899px){.gamecols{display:block}.gamecol-right{margin-top:16px}}
+  .gmcard{border:1.5px solid var(--line);border-radius:16px;padding:14px;margin-bottom:16px;
+    background:linear-gradient(135deg,#f2f4ff,#fff)}
+  .gmcard h2{font-size:17px;letter-spacing:-.02em}
+  .gmstats{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}
+  .gmstats span{background:#fff;border:1.5px solid var(--line);border-radius:99px;padding:6px 14px;font-size:14px;font-weight:800}
+  .board{margin-top:10px;max-height:430px;overflow-y:auto;padding-right:4px;
+    -webkit-overflow-scrolling:touch;scrollbar-width:thin}
+  .boardrow{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1.5px solid var(--line);
+    border-radius:12px;margin-top:6px;background:#fff;font-weight:750;font-size:14px}
+  .boardrow .rank{font-weight:950;color:var(--blue);min-width:30px}
+  .boardrow .addr{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .boardrow .addr.full{white-space:normal;overflow:visible;text-overflow:clip;
+    word-break:break-all;font-size:12px;line-height:1.35}
+  .boardrow .bstreak{font-weight:850;color:var(--warn);white-space:nowrap;font-size:13px}
+  .boardrow .bsc{font-weight:950}
+  .boardownernote{margin-top:10px;padding:8px 10px;border:1.5px dashed var(--blue);
+    border-radius:12px;background:#f2f4ff;font-size:13px;font-weight:750;line-height:1.45}
+  .boardrow button{padding:4px 10px;border-radius:99px;border:1.5px solid var(--line);background:#f2f4ff;
+    font-weight:800;font-size:12px;cursor:pointer}
+  .tasklist{margin-top:10px;display:grid;gap:6px}
+  .taskrow{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1.5px solid var(--line);
+    border-radius:12px;background:#fff;font-weight:750;font-size:13.5px;line-height:1.35}
+  .taskrow span{flex:1;min-width:0}
+  .taskrow .taskbtn{flex:0 0 auto;padding:7px 12px;border-radius:99px;font-size:12.5px}
+  /* GM tab: streak card left, chance tasks right; stacks on mobile */
+  .gmcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:24px;align-items:start}
+  .gmcols .gmcard{margin-bottom:0}
+  @media (max-width:899px){.gamecols{display:block}.gamecol-right{margin-top:16px}
+    .gmcols{display:block}.gmcol-right{margin-top:16px}}
 
   /* ===== Swap compact one-window (Uniswap-like, 27 Dec) =====
      Chain chips: one small line at top. Quote: tight rows, no page growth. */
@@ -544,10 +618,33 @@ var CONFIG = {
     .swapcol-right{margin-top:10px}
     #swapView .panel{padding:11px 12px 12px}
   }
+
+  /* Competition banner (very top) + What is Base? floating button/modal */
+  .compbanner{background:linear-gradient(90deg,var(--blue),#0052ff);color:#fff;text-align:center;
+    font-weight:800;font-size:14.5px;letter-spacing:-.01em;border-radius:14px;
+    padding:10px 14px;margin:0 0 14px;box-shadow:0 8px 22px rgba(0,0,255,.25)}
+  .compbanner span{font-weight:600;opacity:.92}
+  .whatisbase-btn{position:fixed;right:16px;bottom:16px;z-index:90;border:0;cursor:pointer;
+    background:var(--blue);color:#fff;font-weight:800;font-size:14px;border-radius:999px;
+    padding:12px 18px;box-shadow:0 10px 26px rgba(0,0,255,.35)}
+  .whatisbase-btn:hover{background:var(--blue-dark)}
+  .baseinfo-backdrop{position:fixed;inset:0;background:rgba(8,10,40,.55);z-index:120;
+    display:flex;align-items:center;justify-content:center;padding:16px;overscroll-behavior:contain}
+  .baseinfo-backdrop.hidden{display:none !important}
+  .baseinfo{background:var(--card-bg);color:var(--ink);width:min(520px,94vw);max-height:88vh;
+    overflow-y:auto;border-radius:24px;padding:22px;box-shadow:0 24px 70px rgba(0,0,0,.35);position:relative}
+  .baseinfo h2{font-size:22px;letter-spacing:-.02em;margin:0 36px 10px 0}
+  .baseinfo p{font-size:14.5px;line-height:1.55;color:var(--ink);margin:0 0 10px}
+  .baseinfo .goal{background:#eceeff;border-radius:14px;padding:12px 14px;font-weight:650}
+  .baseinfo-close{position:absolute;top:12px;right:12px;border:0;cursor:pointer;background:#eceeff;
+    color:var(--blue-dark);width:34px;height:34px;border-radius:50%;font-size:16px;font-weight:800}
+  .baseinfo a.baseorg{display:inline-block;margin-top:4px;background:var(--blue);color:#fff;
+    font-weight:800;text-decoration:none;border-radius:12px;padding:11px 16px}
 </style>
 </head>
 <body>
 <div class="wrap">
+  <div class="compbanner" id="compBanner">🏆 Monthly Competition is LIVE <span>· New GM day at 12 UTC</span></div>
   <header>
     <div class="logo"></div>
     <div><b>Buckme on Base</b><span>Pay by link · Claim by link · Swap · Play</span></div>
@@ -559,6 +656,7 @@ var CONFIG = {
     <button type="button" data-tab="swap">🔁 Swap</button>
     <button type="button" data-tab="profile">👤 Profile</button>
     <button type="button" data-tab="game">🎮 Game</button>
+    <button type="button" data-tab="gm">🔥 GM</button>
   </nav>
 
   <!-- ============ CREATOR VIEW ============ -->
@@ -888,7 +986,7 @@ var CONFIG = {
   <main id="gameView" class="hidden">
     <p class="eyebrow">🎮 Game</p>
     <h1>Flappy Bird<br><span class="b">on Base.</span></h1>
-    <p class="sub">Tap, click or press space to flap. Dodge the pipes, chase the score.</p>
+    <p class="sub">Tap, click or press space to flap.</p>
     <section class="panel">
       <div class="gamecols">
         <div class="gamecol">
@@ -898,27 +996,82 @@ var CONFIG = {
           <div class="gamescorebar">
             <span>Score <b id="gameScore">0</b></span>
             <span>Best <b id="gameBest">0</b></span>
-            <span id="gamePlays">1 free try</span>
+            <span id="gamePlays">No try yet</span>
           </div>
           <div class="btns">
-            <button class="primary wide" id="gamePlayBtn" type="button">▶ Play — free try</button>
+            <button class="primary wide" id="gamePlayBtn" type="button">🔒 Pay 0.1 to play</button>
+          </div>
+          <div class="btns hidden" id="gameSaveWrap">
+            <button class="dark wide" id="gameSaveBtn" type="button">🏆 Save score onchain</button>
           </div>
           <div class="status" id="gameStatus"></div>
         </div>
         <div class="gamecol gamecol-right">
-          <h2 style="font-size:17px;letter-spacing:-.02em">Play fee</h2>
-          <p class="hint" style="margin-top:6px">Your first try is free. After that, each play costs a small fee in USDC on Base — pick the amount yourself, every time. Paying 0.1 every time is completely fine.</p>
-          <div class="feegrid" id="gameFeeGrid">
-            <button class="feebtn" type="button" data-fee="0.1">0.1<small>USDC on Base</small></button>
-            <button class="feebtn" type="button" data-fee="1">1<small>USDC on Base</small></button>
-            <button class="feebtn" type="button" data-fee="5">5<small>USDC on Base</small></button>
-            <button class="feebtn" type="button" data-fee="10">10<small>USDC on Base</small></button>
-          </div>
-          <p class="hint" id="gameWalletLine" style="margin-top:10px">Wallet not connected yet. Tap a fee and connect — connecting only shares your address, and you approve the exact fee inside your own wallet.</p>
+          <button class="feebtn feemain" type="button" id="gamePayBtn">Pay 0.1<small>USDC on Base · 1 try</small></button>
+          <p class="hint" style="text-align:center;margin-top:8px"><b>Want to play more? Buy more.</b></p>
+          <p class="hint" id="gameWalletLine" style="margin-top:10px">Wallet not connected yet. Tap Pay 0.1 and connect — connecting only shares your address, and you approve the exact fee inside your own wallet.</p>
           <div id="gameWalletPicker" class="hidden"></div>
           <div class="status" id="gamePayStatus"></div>
-          <p class="hint gamecopy"><b>1 free try. After that, pick your fee — 0.1, 1, 5 or 10 USDC on Base.</b> Every fee goes to the builder to keep building Buckme and buy a server when users come. Play, and support a passionate builder. 🔵</p>
-          <p class="hint">The fee goes wallet to wallet on Base — no contract holds it. You also need a tiny bit of ETH on Base for gas. The free try is remembered in this browser only, so clearing browser data brings it back; paid plays are remembered here too.</p>
+          <div class="gmcard" style="margin-top:16px">
+            <h2>🏆 Monthly competition — highest score + longest streak wins $20</h2>
+            <p class="hint" style="margin-top:6px">Your highest score of the month is kept onchain. <b>The wallet with the highest score and the longest daily GM streak will win</b> — at month end the builder checks both onchain records (this score board + the GM streak) and pays the winner <b>$20</b> himself. Winner may be asked for a play video.</p>
+            <p class="hint" style="margin-top:6px"><b>Keep your daily GM streak to get the highest chance to win the reward.</b></p>
+            <p class="hint" style="margin-top:6px"><b>Reward can increase: $50 next month, $100 after — if users stay consistent 🔥</b></p>
+            <p class="hint" style="margin-top:6px">Builder plays too, but builder's score doesn't count — reward goes to the top user.</p>
+            <div class="btns"><button class="ghost wide" id="gameGmLink" type="button">🔥 Go to GM tab</button></div>
+            <h2 style="margin-top:16px">Top 20 this month</h2>
+            <div class="board" id="gameBoard"><p class="hint">Loading leaderboard…</p></div>
+            <div class="btns"><button class="ghost wide" id="gameBoardRefresh" type="button">↻ Refresh leaderboard</button></div>
+            <div class="status" id="gameBoardStatus"></div>
+          </div>
+        </div>
+      </div>
+      <div class="supportbox" id="supportBox">
+        <h2>💙 Support the builder</h2>
+        <p class="hint" style="margin-top:6px">Separate from the game — this does <b>not</b> buy a try. Just support to keep building Buckme and buy a server when users come. Play, and support a passionate builder. 🔵</p>
+        <div class="feesupport" id="supportGrid">
+          <button class="feebtn" type="button" data-support="1">1<small>USDC on Base · for support</small></button>
+          <button class="feebtn" type="button" data-support="5">5<small>USDC on Base · for support</small></button>
+          <button class="feebtn" type="button" data-support="10">10<small>USDC on Base · for support</small></button>
+        </div>
+        <p class="hint" id="supportWalletLine" style="margin-top:10px">Wallet not connected yet.</p>
+        <div id="supportWalletPicker" class="hidden"></div>
+        <div class="status" id="supportStatus"></div>
+      </div>
+    </section>
+  </main>
+
+  <main id="gmView" class="hidden">
+    <p class="eyebrow">🔥 GM</p>
+    <h1>Daily GM<br><span class="b">on Base.</span></h1>
+    <p class="sub">GM once a day. Miss a day, streak resets.</p>
+    <section class="panel">
+      <div class="gmcols">
+        <div class="gmcol gmcard">
+        <div class="gmstreakbig"><span id="gmStreakBig">—</span><small>🔥 day streak</small></div>
+        <div class="gmstats" style="justify-content:center">
+          <span>🔥 Streak <b id="gmStreak">—</b></span>
+          <span>Best <b id="gmBest">—</b></span>
+          <span>Total GMs <b id="gmTotal">—</b></span>
+        </div>
+        <div class="btns"><button class="primary wide" id="gmBtn" type="button">GM 🔵 · 0.05 USDC</button></div>
+        <div id="gmWalletPicker" class="hidden"></div>
+        <div class="status" id="gmStatus"></div>
+        <p class="hint" style="margin-top:10px;text-align:center"><b>Keep your daily GM streak to get the highest chance to win the monthly game reward.</b> GM = 0.05 USDC on Base + tiny gas. The fee builds the monthly reward. New GM day at 12 UTC.</p>
+        </div>
+        <div class="gmcol gmcol-right">
+        <div class="gmcard" id="chanceTasks">
+          <h2>🔥 Increase your chance to win</h2>
+          <p class="hint" style="margin-top:6px">Do these tasks to increase your chance. Winner is still the highest score + longest streak, checked onchain.</p>
+          <div class="tasklist">
+            <div class="taskrow"><span>𝕏 Follow @buckmeonbase on X</span><a class="btn ghost taskbtn" id="taskFollowBuckme" href="https://x.com/buckmeonbase" target="_blank" rel="noopener">Follow ↗</a></div>
+            <div class="taskrow"><span>𝕏 Follow builder @RHanifx on X</span><a class="btn ghost taskbtn" id="taskFollowBuilder" href="https://x.com/RHanifx" target="_blank" rel="noopener">Follow ↗</a></div>
+            <div class="taskrow"><span>🔥 GM daily — keep your streak</span><button class="ghost taskbtn" id="taskGm" type="button">GM tab</button></div>
+            <div class="taskrow"><span>🎮 Play the game — score higher</span><button class="ghost taskbtn" id="taskPlay" type="button">Play</button></div>
+            <div class="taskrow"><span>🔁 Swap on Buckme</span><button class="ghost taskbtn" id="taskSwap" type="button">Swap</button></div>
+            <div class="taskrow"><span>🎁 Send a Gift Link</span><button class="ghost taskbtn" id="taskGift" type="button">Gift Link</button></div>
+          </div>
+        </div>
         </div>
       </div>
     </section>
@@ -943,6 +1096,18 @@ var CONFIG = {
     Built on Base • Payments go wallet to wallet • Never share your private key<br>
     This is not a bank card. It only works between crypto wallets.
   </footer>
+</div>
+
+<button class="whatisbase-btn" id="whatIsBaseBtn" type="button">🔵 What is Base?</button>
+<div class="baseinfo-backdrop hidden" id="baseInfoBackdrop" role="dialog" aria-modal="true" aria-labelledby="baseInfoTitle">
+  <div class="baseinfo">
+    <button class="baseinfo-close" id="baseInfoClose" type="button" aria-label="Close">✕</button>
+    <h2 id="baseInfoTitle">What is Base? 🔵</h2>
+    <p><b>Base</b> is a fast, cheap blockchain built by <b>Coinbase</b>. It is an <b>Ethereum Layer 2</b> — it uses Ethereum's security, but transactions are much faster and cost very little.</p>
+    <p>Gas on Base is paid in <b>ETH on Base</b>, and USDC on Base moves wallet to wallet in seconds — no bank in the middle. Buckme runs on Base.</p>
+    <p class="goal">🎯 <b>The goal:</b> bring the world onchain — global finance open to everyone, for <b>trading, payments and AI agents</b>. Base was created by Jesse Pollak at Coinbase.</p>
+    <a class="baseorg" href="https://base.org" target="_blank" rel="noopener">Learn more at base.org ↗</a>
+  </div>
 </div>
 
 <script id="core">
@@ -3779,6 +3944,33 @@ var qrcode = function() {
   function show(el, kind, html){ el.className = "status show " + kind; el.innerHTML = html; }
   function hide(el){ el.className = "status"; el.innerHTML = ""; }
 
+  /* Light floating popup (rajab, 28 Dec): text rises from the action
+     button and fades away — "Chance increased 🔥" after GM / swap.
+     Fixed + pointer-events:none, so it never shifts layout or blocks taps. */
+  function floatPop(text, anchor){
+    try{
+      document.querySelectorAll(".floatpop").forEach(function(old){
+        if(old.parentNode) old.parentNode.removeChild(old);
+      });
+      var el = document.createElement("div");
+      el.className = "floatpop";
+      el.setAttribute("role", "status");
+      el.textContent = text;
+      document.body.appendChild(el);
+      var vw = window.innerWidth || 360, vh = window.innerHeight || 640;
+      var left = vw / 2, top = vh - 110;
+      if(anchor && anchor.getBoundingClientRect){
+        var r = anchor.getBoundingClientRect();
+        if(r && r.width){ left = r.left + r.width / 2; top = r.top - 12; }
+      }
+      el.style.left = Math.max(96, Math.min(vw - 96, left)) + "px";
+      el.style.top = Math.max(76, Math.min(vh - 40, top)) + "px";
+      void el.offsetWidth; /* restart animation cleanly */
+      el.classList.add("go");
+      setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); }, 2600);
+    }catch(e){}
+  }
+
   function plainError(e){
     if(!e) return "Something went wrong. Please try again.";
     if(e.code === 4001) return "You cancelled it in your wallet. No money moved.";
@@ -4030,7 +4222,7 @@ var qrcode = function() {
   /* ================= v3 MODULES: tabs, claim link, swap ================= */
   var PAY_MODE = parsePaymentParams(location.search).isPay;
   function showTab(name){
-    ["card","claim","swap","profile","game"].forEach(function(t){
+    ["card","claim","swap","profile","game","gm"].forEach(function(t){
       var btn = document.querySelector('#moduleTabs [data-tab="'+t+'"]');
       if(btn) btn.classList.toggle("active", t===name);
     });
@@ -4038,7 +4230,9 @@ var qrcode = function() {
     $("swapView").classList.toggle("hidden", name!=="swap");
     $("profileView").classList.toggle("hidden", name!=="profile");
     $("gameView").classList.toggle("hidden", name!=="game");
+    $("gmView").classList.toggle("hidden", name!=="gm");
     if(typeof gameTabChanged === "function") gameTabChanged(name);
+    if(typeof activityTabChanged === "function") activityTabChanged(name);
     if(name==="swap"){ if(typeof loadSwapTokens === "function") loadSwapTokens(); if(typeof refreshSwapBalances === "function") refreshSwapBalances(); }
     if(name==="card"){
       $("creatorView").classList.toggle("hidden", PAY_MODE);
@@ -4416,6 +4610,36 @@ var qrcode = function() {
     swapBal = { from:null, to:null, eth:null }; swapAllowance = null;
     renderSwapConn();
     refreshSwapBalances();
+    hookAccountsChanged(eth);
+    /* Owner view: connecting the owner wallet switches the
+       leaderboard to full addresses + streaks (and back). */
+    if(typeof boardConnectionChanged === "function") boardConnectionChanged();
+  }
+  /* Wallet account switch / disconnect inside the wallet app:
+     keep every tab (swap, game, GM, leaderboard owner view) in
+     sync with the account the wallet actually has selected. */
+  function hookAccountsChanged(eth){
+    if(!eth || typeof eth.on !== "function" || eth.__buckmeAcctHook) return;
+    eth.__buckmeAcctHook = true;
+    eth.on("accountsChanged", function(accounts){
+      if(!accounts || !accounts[0]){
+        swapConn = null;
+        if(typeof gameConn !== "undefined") gameConn = null;
+        swapBal = { from:null, to:null, eth:null }; swapAllowance = null;
+        renderSwapConn();
+      } else {
+        if(swapConn && swapConn.eth === eth) swapConn.account = accounts[0];
+        else swapConn = { eth:eth, account:accounts[0],
+          label:(swapConn && swapConn.label) || "wallet" };
+        if(typeof gameConn !== "undefined" && gameConn) gameConn.account = accounts[0];
+        swapBal = { from:null, to:null, eth:null }; swapAllowance = null;
+        renderSwapConn();
+        refreshSwapBalances();
+        if(typeof gameWalletLineRefresh === "function") gameWalletLineRefresh();
+      }
+      if(typeof boardConnectionChanged === "function") boardConnectionChanged();
+      if(typeof refreshGmStats === "function") refreshGmStats();
+    });
   }
   renderWalletPicker({
     mount: $("swapWalletPicker"), status: $("swapConnStatus"), mode: "connect",
@@ -4447,9 +4671,13 @@ var qrcode = function() {
   $("swapDisconnectBtn").addEventListener("click", function(){
     var was = swapConn ? shortAddress(swapConn.account) : "";
     swapConn = null; swapBal = { from:null, to:null, eth:null };
+    if(typeof gameConn !== "undefined") gameConn = null;
     swapAllowance = null; lastQuote = null;
     $("sToAmount").value = ""; $("swapQuotePanel").classList.add("hidden"); $("swapQuotePlaceholder").classList.remove("hidden");
     renderSwapConn();
+    /* Disconnecting the owner wallet returns the leaderboard to
+       the public truncated view straight away. */
+    if(typeof boardConnectionChanged === "function") boardConnectionChanged();
     show($("swapConnStatus"),"info","Disconnected <b>" + esc(was) + "</b> from this page. (Your wallet app still lists this site as connected — remove it there if you want it fully gone.) Tap Connect wallet to reconnect.");
   });
 
@@ -4970,6 +5198,7 @@ var qrcode = function() {
       show(st,"info","Swap sent, waiting to confirm…");
       await waitReceipt(swapConn.eth, tx);
       show(st,"ok","✅ Swap done! ≈ " + formatUnits(q.amountOut, q.to.decimals) + " " + q.to.symbol + " should be in your wallet. Balances refreshed above.");
+      floatPop("Chance increased 🔥", $("swapBtn"));
       lastQuote = null; swapAllowance = null;
       await refreshSwapBalances();
     }catch(e){ show(st,"err","❌ " + esc(plainError(e))); }
@@ -5684,22 +5913,36 @@ var qrcode = function() {
 
 
   /* ================= GAME: Flappy Bird =================
-     1 free try (remembered in this browser), then a play fee of
-     0.1 / 1 / 5 / 10 USDC on Base, paid wallet to wallet to
-     CONFIG.GAME_FEE_WALLET with the Builder Code suffix. No contract.
-     One confirmed payment = one play. */
-  var gameConn = null, gamePaying = false, gamePendingFee = null;
-  var GAME_FREE_KEY = "buckmeFlappyFreeUsed", GAME_PAID_KEY = "buckmeFlappyPaidPlays",
-      GAME_BEST_KEY = "buckmeFlappyBest";
+     Rajab's flow (28 Dec): tap Pay 0.1 -> wallet opens -> pay
+     0.1 USDC on Base -> Play enables -> one try -> game over ->
+     back to Pay 0.1. "Want to play more? Buy more." No banking:
+     one payment = one try, held only in memory. Support buttons
+     (1/5/10) live in a separate box, are NOT part of the game and
+     buy no try. Fees go wallet to wallet to CONFIG.GAME_FEE_WALLET
+     with the Builder Code suffix. After game over the player can
+     save the score onchain (BuckmeGame contract). */
+  var gameConn = null, gamePaying = false, gamePendingAction = null;
+  var gameTryReady = false;
+  var GAME_BEST_KEY = "buckmeFlappyBest";
   function gameStore(key, val){
     try{
       if(val === undefined) return localStorage.getItem(key);
       localStorage.setItem(key, val);
     }catch(e){ return null; }
   }
-  function gameFreeAvailable(){ return gameStore(GAME_FREE_KEY) !== "1"; }
-  function gamePaidPlays(){ return Math.max(0, parseInt(gameStore(GAME_PAID_KEY) || "0", 10) || 0); }
-  function gameSetPaidPlays(n){ gameStore(GAME_PAID_KEY, String(Math.max(0, n))); }
+  var gameLastScore = null, gameScoreSaved = false, gameLastPlayPaid = false;
+  /* A wallet connected anywhere (Swap / GM / support) counts here too,
+     so tapping Pay 0.1 with a connected wallet opens the wallet for
+     the payment directly — never the picker again. */
+  function gameConnection(){
+    if(!gameConn && typeof swapConn !== "undefined" && swapConn) gameConn = swapConn;
+    return gameConn;
+  }
+  function gameWalletLineRefresh(){
+    var conn = gameConnection();
+    if(conn) $("gameWalletLine").innerHTML = "✅ Connected: <b>" + esc(shortAddress(conn.account)) +
+      "</b> via " + esc(conn.label || "wallet") + " on Base.";
+  }
 
   var gc = $("gameCanvas"), gtx = gc.getContext ? gc.getContext("2d") : null;
   if(!gtx){ /* very old/blocked canvas: game logic still runs, drawing is skipped */
@@ -5718,25 +5961,31 @@ var qrcode = function() {
      fall, wider gap, slower pipes — a bit up, a bit down. */
   var GAME_FLAP = -5.0, GAME_GRAVITY = 0.26, GAME_MAX_FALL = 6,
       GAME_GAP = 185, GAME_PIPE_SPEED = 1.9;
-  /* Difficulty ramp (rajab, 27 Dec): start feel stays exactly as
+  /* Difficulty ramp (rajab, 27-28 Dec): start feel stays exactly as
      tuned for the first 5 points, then the gap tightens and pipes
-     speed up — more at 10, more at 15, quite hard by 20 — gradually,
-     point by point, and capped, so even score 1000 is never
-     impossible. Gap floor 145 is ~5.6x the bird hitbox diameter
-     (26); speed caps at 2.6. */
-  var GAME_GAP_MIN = 145, GAME_SPEED_MAX = 2.6;
+     speed up — more at 10, more at 15, quite hard by 20 — and since
+     the monthly competition (28 Dec) it keeps tightening past 30:
+     very hard by 100 (gap 125, speed 3.0), floor gap 118 / speed
+     cap 3.2 from 150. Still passable in theory (gap floor is ~4.5x
+     the bird hitbox diameter 26), but a score near the contract cap
+     of 381 is not credible — that is the point. */
+  var GAME_GAP_MIN = 118, GAME_SPEED_MAX = 3.2;
   function gameDifficulty(score){
     var sc = Math.max(0, score || 0), gap, speed;
     if(sc <= 5) gap = GAME_GAP;                                      /* 185 */
     else if(sc <= 10) gap = GAME_GAP - (sc - 5) * (17 / 5);          /* 185 -> 168 */
     else if(sc <= 15) gap = 168 - (sc - 10) * (13 / 5);              /* 168 -> 155 */
     else if(sc <= 20) gap = 155 - (sc - 15) * (7 / 5);               /* 155 -> 148 */
-    else gap = Math.max(GAME_GAP_MIN, 148 - (sc - 20) * 0.3);        /* -> 145 floor at 30 */
+    else if(sc <= 30) gap = 148 - (sc - 20) * 0.3;                   /* 148 -> 145 */
+    else if(sc <= 100) gap = 145 - (sc - 30) * (20 / 70);            /* 145 -> 125 */
+    else gap = Math.max(GAME_GAP_MIN, 125 - (sc - 100) * (7 / 50));  /* -> 118 floor at 150 */
     if(sc <= 5) speed = GAME_PIPE_SPEED;                             /* 1.9 */
     else if(sc <= 10) speed = GAME_PIPE_SPEED + (sc - 5) * (0.25 / 5); /* 1.9 -> 2.15 */
     else if(sc <= 15) speed = 2.15 + (sc - 10) * (0.2 / 5);          /* 2.15 -> 2.35 */
     else if(sc <= 20) speed = 2.35 + (sc - 15) * (0.15 / 5);         /* 2.35 -> 2.5 */
-    else speed = Math.min(GAME_SPEED_MAX, 2.5 + (sc - 20) * 0.01);   /* -> 2.6 cap at 30 */
+    else if(sc <= 30) speed = 2.5 + (sc - 20) * 0.01;                /* 2.5 -> 2.6 */
+    else if(sc <= 100) speed = 2.6 + (sc - 30) * (0.4 / 70);         /* 2.6 -> 3.0 */
+    else speed = Math.min(GAME_SPEED_MAX, 3.0 + (sc - 100) * (0.2 / 50)); /* -> 3.2 cap at 150 */
     return { gap: gap, speed: speed };
   }
   var game = { state:"ready", birdY:GH/2, vel:0, pipes:[], score:0, frame:0, raf:0, lastTs:0 };
@@ -5745,14 +5994,12 @@ var qrcode = function() {
   function gameRefreshUI(){
     $("gameScore").textContent = game.score;
     $("gameBest").textContent = gameBest;
-    var free = gameFreeAvailable(), paid = gamePaidPlays();
-    $("gamePlays").textContent = free ? "1 free try" :
-      (paid > 0 ? paid + (paid === 1 ? " paid play" : " paid plays") + " ready" : "No plays left");
+    $("gamePlays").textContent = gameTryReady ? "1 try ready" : "No try yet";
     var btn = $("gamePlayBtn");
     if(game.state === "playing"){ btn.textContent = "🐦 Flying… tap the game to flap"; }
-    else if(free){ btn.textContent = "▶ Play — free try"; }
-    else if(paid > 0){ btn.textContent = "▶ Play (" + paid + " paid " + (paid === 1 ? "play" : "plays") + " left)"; }
-    else { btn.textContent = "🔒 Pick a play fee to play again"; }
+    else if(gameTryReady){ btn.textContent = "▶ Play"; }
+    else { btn.textContent = "🔒 Pay 0.1 to play"; }
+    gameWalletLineRefresh();
   }
   function gameDraw(){
     /* sky */
@@ -5812,8 +6059,8 @@ var qrcode = function() {
       gtx.font = "900 34px system-ui,sans-serif";
       gtx.strokeText("Flappy Bird", GW/2, 120); gtx.fillText("Flappy Bird", GW/2, 120);
       gtx.font = "750 17px system-ui,sans-serif";
-      gtx.fillText(gameFreeAvailable() ? "Press Play — first try is free" :
-        (gamePaidPlays() > 0 ? "Press Play to use a paid play" : "Pick a play fee to play"), GW/2, 152);
+      gtx.fillText(gameTryReady ? "Press Play" :
+        "Pay 0.1 USDC on Base — 1 try", GW/2, 152);
       gtx.fillText("Tap / click / space to flap", GW/2, GH - GROUND_H - 24);
     }
     if(game.state === "over"){
@@ -5823,8 +6070,7 @@ var qrcode = function() {
       gtx.font = "800 24px system-ui,sans-serif";
       gtx.fillText("Score " + game.score + " · Best " + gameBest, GW/2, 232);
       gtx.font = "750 16px system-ui,sans-serif";
-      gtx.fillText(gameFreeAvailable() || gamePaidPlays() > 0 ?
-        "Press Play to fly again" : "Pick a play fee to fly again", GW/2, 268);
+      gtx.fillText("Want to play more? Buy more.", GW/2, 268);
     }
     gtx.textAlign = "left";
   }
@@ -5839,11 +6085,14 @@ var qrcode = function() {
   function gameEnd(){
     game.state = "over";
     if(game.score > gameBest){ gameBest = game.score; gameStore(GAME_BEST_KEY, String(gameBest)); }
+    gameLastScore = game.score; gameScoreSaved = false;
+    $("gameSaveWrap").classList.toggle("hidden", !(gameLastPlayPaid && game.score > 0));
+    $("gameSaveBtn").textContent = "🏆 Save score " + game.score + " onchain";
     gameCancelFrame(game.raf); game.raf = 0;
     gameDraw(); gameRefreshUI();
     show($("gameStatus"), "info", "🐦 <b>Game over — score " + game.score + ".</b> " +
-      (gamePaidPlays() > 0 ? "You have " + gamePaidPlays() + " paid play(s) left — press Play to fly again." :
-       "Pick a play fee on the right to fly again — 0.1 USDC on Base is enough, every time."));
+      (game.score > 0 ? "Save your score, then: " : "") +
+      "<b>Want to play more? Buy more</b> — Pay 0.1.");
   }
   function gameStep(ts){
     if(game.state !== "playing") return;
@@ -5869,14 +6118,13 @@ var qrcode = function() {
   }
   function gameStart(){
     if(game.state === "playing"){ gameFlap(); return; }
-    if(gameFreeAvailable()){
-      gameStore(GAME_FREE_KEY, "1");
-      show($("gameStatus"), "ok", "🎮 <b>Free try started.</b> Tap, click or press space to flap. Good luck!");
-    } else if(gamePaidPlays() > 0){
-      gameSetPaidPlays(gamePaidPlays() - 1);
-      show($("gameStatus"), "ok", "🎮 <b>Paid play started.</b> Tap, click or press space to flap. Good luck!");
+    if(gameTryReady){
+      gameTryReady = false;
+      gameLastPlayPaid = true; gameLastScore = null; gameScoreSaved = false;
+      $("gameSaveWrap").classList.add("hidden");
+      show($("gameStatus"), "ok", "🎮 <b>Good luck!</b> Tap, click or press space to flap.");
     } else {
-      show($("gameStatus"), "info", "🔒 <b>Your free try is used.</b> Pick a play fee on the right — 0.1, 1, 5 or 10 USDC on Base, your choice every time — and one confirmed payment unlocks one play.");
+      show($("gameStatus"), "info", "🔒 <b>Pay 0.1 USDC on Base to get 1 try.</b>");
       gameDraw(); gameRefreshUI();
       return;
     }
@@ -5911,11 +6159,12 @@ var qrcode = function() {
     }
   });
 
-  renderWalletPicker({
-    mount: $("gameWalletPicker"), status: $("gamePayStatus"), mode: "connect",
-    pageUrl: function(){ return location.href; }, /* full URL: query + #claim= fragment must survive into the wallet app */
-    useProvider: async function(eth, label, button){
-      var st = $("gamePayStatus"); button.disabled = true;
+  /* One shared connect handler for game / support pickers. Connecting
+     never auto-charges: after connecting, the user taps Pay/support
+     again and approves the exact amount in their own wallet. */
+  function gameConnectHandler(statusId, pickerId, afterText){
+    return async function(eth, label, button){
+      var st = $(statusId); button.disabled = true;
       try{
         show(st,"info","Connecting <b>" + esc(label) + "</b>… this only shares your address, it cannot move money.");
         var accounts = await eth.request({ method:"eth_requestAccounts" });
@@ -5923,17 +6172,34 @@ var qrcode = function() {
         await ensureBase(eth);
         gameConn = { eth:eth, account:accounts[0], label:label };
         if(typeof setSwapConnection === "function") setSwapConnection(eth, accounts[0], label);
-        $("gameWalletLine").innerHTML = "✅ Connected: <b>" + esc(shortAddress(accounts[0])) + "</b> via " + esc(label) + " on Base.";
-        $("gameWalletPicker").classList.add("hidden");
-        show(st,"ok","✅ Wallet connected on Base." + (gamePendingFee ?
-          " Now tap the <b>" + esc(gamePendingFee) + " USDC on Base</b> fee button again to pay and unlock one play." :
-          " Tap a fee button to pay and unlock one play."));
+        gameWalletLineRefresh();
+        $("supportWalletLine").innerHTML = "✅ Connected: <b>" + esc(shortAddress(accounts[0])) +
+          "</b> via " + esc(label) + " on Base.";
+        $(pickerId).classList.add("hidden");
+        show(st,"ok","✅ Wallet connected on Base. " + afterText);
+        gameRefreshUI();
       }catch(e){ show(st,"err","❌ " + esc(plainError(e))); }
       button.disabled = false;
-    },
-    localNext: "👇 Open the live site to connect a wallet and pay the play fee. The free try works right here.",
+    };
+  }
+  renderWalletPicker({
+    mount: $("gameWalletPicker"), status: $("gamePayStatus"), mode: "connect",
+    pageUrl: function(){ return location.href; }, /* full URL: query + #claim= fragment must survive into the wallet app */
+    useProvider: gameConnectHandler("gamePayStatus", "gameWalletPicker",
+      "Now tap <b>Pay 0.1</b> — your wallet will open to confirm."),
+    localNext: "👇 Open the live site to connect a wallet and pay 0.1 USDC on Base.",
     otherAction: function(){
-      show($("gamePayStatus"),"info","Tap your wallet's name above (MetaMask, Coinbase Wallet, OKX…) and this page will open inside that wallet app, or use WalletConnect. Paying the fee needs a connected wallet.");
+      show($("gamePayStatus"),"info","Tap your wallet's name above (MetaMask, Coinbase Wallet, OKX…) and this page will open inside that wallet app, or use WalletConnect.");
+    }
+  });
+  renderWalletPicker({
+    mount: $("supportWalletPicker"), status: $("supportStatus"), mode: "connect",
+    pageUrl: function(){ return location.href; },
+    useProvider: gameConnectHandler("supportStatus", "supportWalletPicker",
+      "Now tap a support amount — your wallet will open to confirm."),
+    localNext: "👇 Open the live site to connect a wallet and support the builder.",
+    otherAction: function(){
+      show($("supportStatus"),"info","Tap your wallet's name above (MetaMask, Coinbase Wallet, OKX…) and this page will open inside that wallet app, or use WalletConnect.");
     }
   });
 
@@ -5943,67 +6209,509 @@ var qrcode = function() {
       try{ receipt = await eth.request({ method:"eth_getTransactionReceipt", params:[txHash] }); }catch(e){}
       if(receipt){
         if(receipt.status === "0x1") return receipt;
-        throw { message:"Transaction failed onchain. No money moved and no play was unlocked." };
+        throw { message:"Transaction failed onchain. No money moved." };
       }
       await new Promise(function(r){ setTimeout(r,2000); });
     }
     throw { message:"Still confirming — check your wallet activity before paying again, so you do not pay twice." };
   }
-  async function gamePayFee(feeText){
-    var st = $("gamePayStatus");
-    if(gamePaying){ show(st,"info","⏳ A payment is already in progress — finish it in your wallet first."); return; }
-    var units = parseUsdcAmount(feeText);
+  /* Shared USDC-on-Base payment to the builder wallet. Returns txHash.
+     Caller decides what it unlocks (1 try, or nothing for support). */
+  async function payBuilderUsdc(amountText, st, confirmText){
+    var units = parseUsdcAmount(amountText);
     var dest = (CONFIG.GAME_FEE_WALLET || "").trim();
     if(!units || !isRealAddress(dest)){
-      show(st,"err","❌ The play fee is not set up correctly in this app yet. No money moved — tell the builder.");
-      return;
+      throw { message:"This payment is not set up correctly in this app yet. No money moved — tell the builder." };
     }
-    if(!gameConn){
-      gamePendingFee = feeText;
-      $("gameWalletPicker").classList.remove("hidden");
-      show(st,"info","👇 Connect your wallet first — tap it below. Then tap the <b>" + esc(feeText) +
-        " USDC on Base</b> fee again. Connecting only shares your address; you approve the exact fee inside your own wallet.");
-      return;
-    }
-    gamePaying = true;
-    document.querySelectorAll("#gameFeeGrid .feebtn").forEach(function(b){ b.disabled = true; });
+    var conn = gameConnection();
+    show(st,"info","Checking your wallet is on Base…");
+    await ensureBase(conn.eth);
     try{
-      show(st,"info","Checking your wallet is on Base…");
-      await ensureBase(gameConn.eth);
-      /* Balance pre-checks so the common failures explain themselves.
-         If a check itself fails, the wallet still gets the final say. */
-      try{
-        var balHex = await gameConn.eth.request({ method:"eth_call",
-          params:[{ to:USDC_BASE, data:encodeBalanceOf(gameConn.account) }, "latest"] });
-        var bal = BigInt(balHex || "0x0");
-        if(bal < units) throw { message:"You do not have " + feeText + " USDC on Base in this wallet. Top up USDC on Base, or pick the 0.1 fee — no money moved." };
-        var ethHex = await gameConn.eth.request({ method:"eth_getBalance", params:[gameConn.account, "latest"] });
-        if(BigInt(ethHex || "0x0") === 0n) throw { message:"You need a tiny bit of ETH on Base for gas before paying. No money moved." };
-      }catch(e){ if(e && /USDC on Base|ETH on Base/.test(String(e.message||""))) throw e; }
-      show(st,"info","Confirm <b>" + esc(feeText) + " USDC on Base</b> in your wallet — it goes to the builder's wallet on Base and unlocks one play.");
-      var txHash = await gameConn.eth.request({ method:"eth_sendTransaction", params:[{
-        from: gameConn.account, to: USDC_BASE, value: "0x0",
-        data: encodeUsdcTransferWithBuilder(dest, units, CONFIG.BUILDER_CODE)
-      }]});
-      show(st,"info","⏳ Payment sent, waiting for Base to confirm… do not pay again.");
-      await gameWaitReceipt(gameConn.eth, txHash);
-      gameSetPaidPlays(gamePaidPlays() + 1);
-      gamePendingFee = null;
+      var balHex = await conn.eth.request({ method:"eth_call",
+        params:[{ to:USDC_BASE, data:encodeBalanceOf(conn.account) }, "latest"] });
+      var bal = BigInt(balHex || "0x0");
+      if(bal < units) throw { message:"You do not have " + amountText + " USDC on Base in this wallet. Top up USDC on Base — no money moved." };
+      var ethHex = await conn.eth.request({ method:"eth_getBalance", params:[conn.account, "latest"] });
+      if(BigInt(ethHex || "0x0") === 0n) throw { message:"You need a tiny bit of ETH on Base for gas first. No money moved." };
+    }catch(e){ if(e && /USDC on Base|ETH on Base/.test(String(e.message||""))) throw e; }
+    show(st,"info",confirmText);
+    var txHash = await conn.eth.request({ method:"eth_sendTransaction", params:[{
+      from: conn.account, to: USDC_BASE, value: "0x0",
+      data: encodeUsdcTransferWithBuilder(dest, units, CONFIG.BUILDER_CODE)
+    }]});
+    show(st,"info","⏳ Payment sent, waiting for Base to confirm… do not pay again.");
+    await gameWaitReceipt(conn.eth, txHash);
+    return txHash;
+  }
+  function gameSetPayButtonsDisabled(disabled){
+    $("gamePayBtn").disabled = disabled;
+    document.querySelectorAll("#supportGrid .feebtn").forEach(function(b){ b.disabled = disabled; });
+  }
+  /* Tap Pay 0.1: not connected -> picker; connected -> wallet opens
+     straight for the 0.1 confirmation. Paid -> Play enables. */
+  async function gamePayTry(){
+    var st = $("gamePayStatus");
+    if(gamePaying){ show(st,"info","⏳ A payment is already in progress — finish it in your wallet first."); return; }
+    if(game.state === "playing"){ show(st,"info","🐦 Finish this try first — then buy the next one."); return; }
+    if(gameTryReady){ show(st,"info","✅ You already have <b>1 try</b> — press <b>▶ Play</b> first. Want to play more after that? Buy more."); return; }
+    if(!gameConnection()){
+      gamePendingAction = "pay";
+      $("gameWalletPicker").classList.remove("hidden");
+      show(st,"info","👇 Connect your wallet first — tap it below. Then tap <b>Pay 0.1</b> again and your wallet will open to confirm.");
+      return;
+    }
+    gamePaying = true; gameSetPayButtonsDisabled(true);
+    try{
+      var txHash = await payBuilderUsdc("0.1", st,
+        "Confirm <b>0.1 USDC on Base</b> in your wallet — 1 try unlocks when it confirms.");
+      gameTryReady = true; gamePendingAction = null;
       if(game.state !== "playing") game.state = "ready";
       gameDraw(); gameRefreshUI();
-      show(st,"ok","✅ <b>" + esc(feeText) + " USDC on Base received — thank you for supporting the builder!</b> One play is unlocked. Press Play when you are ready. " +
+      show(st,"ok","✅ <b>Paid — 1 try unlocked.</b> Press <b>▶ Play</b>. " +
         '<a href="https://basescan.org/tx/' + esc(txHash) + '" target="_blank" rel="noopener">View transaction ↗</a>');
-      show($("gameStatus"), "ok", "🎮 <b>One play unlocked.</b> Press Play to fly.");
+      show($("gameStatus"), "ok", "🎮 <b>1 try ready.</b> Press Play.");
     }catch(e){
-      show(st,"err","❌ " + esc(plainError(e)) + " No play was unlocked.");
+      show(st,"err","❌ " + esc(plainError(e)) + " No try was unlocked.");
     }
-    gamePaying = false;
-    document.querySelectorAll("#gameFeeGrid .feebtn").forEach(function(b){ b.disabled = false; });
+    gamePaying = false; gameSetPayButtonsDisabled(false);
   }
-  document.querySelectorAll("#gameFeeGrid .feebtn").forEach(function(b){
-    b.addEventListener("click", function(){ gamePayFee(b.getAttribute("data-fee")); });
+  $("gamePayBtn").addEventListener("click", gamePayTry);
+  $("gameGmLink").addEventListener("click", function(){ showTab("gm"); });
+  /* "Increase your chance to win" tasks (GM tab, beside the streak):
+     honest chance framing only, no points. X tasks are plain new-tab
+     links in the markup. */
+  /* "What is Base?" floating button + popup: close button, backdrop
+     click and Esc all close it; it never blocks the app otherwise. */
+  (function(){
+    var backdrop = $("baseInfoBackdrop");
+    function openBaseInfo(){ backdrop.classList.remove("hidden"); document.body.classList.add("modal-open"); }
+    function closeBaseInfo(){ backdrop.classList.add("hidden"); document.body.classList.remove("modal-open"); }
+    $("whatIsBaseBtn").addEventListener("click", openBaseInfo);
+    $("baseInfoClose").addEventListener("click", closeBaseInfo);
+    backdrop.addEventListener("click", function(e){ if(e.target === backdrop) closeBaseInfo(); });
+    document.addEventListener("keydown", function(e){
+      if((e.key === "Escape" || e.keyCode === 27) && !backdrop.classList.contains("hidden")) closeBaseInfo();
+    });
+  })();
+  $("taskGm").addEventListener("click", function(){ showTab("gm"); });
+  $("taskSwap").addEventListener("click", function(){ showTab("swap"); });
+  $("taskGift").addEventListener("click", function(){ showTab("claim"); });
+  $("taskPlay").addEventListener("click", function(){
+    showTab("game");
+    var pay = $("gamePayBtn");
+    if(pay.scrollIntoView) pay.scrollIntoView({ behavior:"smooth", block:"center" });
+    if(pay.focus) pay.focus({ preventScroll:true });
+  });
+
+  /* Builder support — completely separate from the game, buys no try. */
+  async function supportPay(amountText){
+    var st = $("supportStatus");
+    if(gamePaying){ show(st,"info","⏳ A payment is already in progress — finish it in your wallet first."); return; }
+    if(!gameConnection()){
+      gamePendingAction = "support";
+      $("supportWalletPicker").classList.remove("hidden");
+      show(st,"info","👇 Connect your wallet first — tap it below. Then tap the support amount again.");
+      return;
+    }
+    gamePaying = true; gameSetPayButtonsDisabled(true);
+    try{
+      var txHash = await payBuilderUsdc(amountText, st,
+        "Confirm <b>" + esc(amountText) + " USDC on Base</b> support in your wallet. This is builder support only — it does not buy a game try.");
+      gamePendingAction = null;
+      show(st,"ok","💙 <b>Thank you for supporting the builder!</b> " +
+        '<a href="https://basescan.org/tx/' + esc(txHash) + '" target="_blank" rel="noopener">View transaction ↗</a>');
+      floatPop("Thank you 💙", $("supportBox"));
+    }catch(e){
+      show(st,"err","❌ " + esc(plainError(e)));
+    }
+    gamePaying = false; gameSetPayButtonsDisabled(false);
+  }
+  document.querySelectorAll("#supportGrid .feebtn").forEach(function(b){
+    b.addEventListener("click", function(){ supportPay(b.getAttribute("data-support")); });
   });
   gameDraw(); gameRefreshUI();
+
+  /* ================= GM streak + leaderboard =================
+     Two separate contracts, neither holds money, no owner:
+     BuckmeGM (CONFIG.GM_CONTRACT) and BuckmeGame
+     (CONFIG.GAME_CONTRACT). Either empty = coming soon for that
+     part; game fee play keeps working regardless. */
+  var activityReady = false, gmBusy = false, saveBusy = false;
+  function gmContract(){ return (CONFIG.GM_CONTRACT || "").trim(); }
+  function gameContract(){ return (CONFIG.GAME_CONTRACT || "").trim(); }
+  function activityConn(){ return gameConnection(); }
+  function encodeGm(){ return "0xc0129d43"; }                       /* gm() */
+  function encodeGetGm(a){ return "0xb54ec13b" + pad32(String(a).toLowerCase()); } /* getGM(address) */
+  function encodeSubmitScore(sc){ return "0x44d3a0d1" + pad32(BigInt(sc).toString(16)); } /* submitScore(uint16) */
+  function encodeCurrentTop20(){ return "0x18790f9d"; }              /* getCurrentTop20() */
+  async function activityRpcCall(contract, data){
+    var rpcs = ["https://mainnet.base.org", "https://base-rpc.publicnode.com"];
+    var lastErr = null;
+    for(var i = 0; i < rpcs.length; i++){
+      try{
+        var res = await fetch(rpcs[i], { method:"POST", headers:{ "Content-Type":"application/json" },
+          body: JSON.stringify({ jsonrpc:"2.0", id:1, method:"eth_call",
+            params:[{ to:contract, data:data }, "latest"] }) });
+        var j = await res.json();
+        if(j && typeof j.result === "string" && j.result.length > 2) return j.result;
+        lastErr = new Error("empty result");
+      }catch(e){ lastErr = e; }
+    }
+    throw lastErr || new Error("RPC failed");
+  }
+  /* Many eth_calls in one JSON-RPC batch POST (owner streak column:
+     one getGM per leaderboard wallet). Returns one hex string or
+     null per input, in order. If a public RPC refuses batches,
+     falls back to individual calls so the column still fills. */
+  async function activityRpcBatch(contract, datas){
+    var rpcs = ["https://mainnet.base.org", "https://base-rpc.publicnode.com"];
+    for(var i = 0; i < rpcs.length; i++){
+      try{
+        var res = await fetch(rpcs[i], { method:"POST", headers:{ "Content-Type":"application/json" },
+          body: JSON.stringify(datas.map(function(data, n){
+            return { jsonrpc:"2.0", id:n, method:"eth_call",
+              params:[{ to:contract, data:data }, "latest"] };
+          })) });
+        var j = await res.json();
+        if(Array.isArray(j)){
+          var byId = {};
+          j.forEach(function(r){ if(r && typeof r.id === "number") byId[r.id] = r.result; });
+          var out = datas.map(function(_, n){
+            var r = byId[n];
+            return (typeof r === "string" && r.length > 2) ? r : null;
+          });
+          if(out.some(function(r){ return r; })) return out;
+        }
+      }catch(e){ /* try next RPC, then individual calls */ }
+    }
+    return Promise.all(datas.map(function(data){
+      return activityRpcCall(contract, data).catch(function(){ return null; });
+    }));
+  }
+  function actWord(hex, i){ return hex.slice(2 + i*64, 2 + (i+1)*64); }
+  function actNum(hex, i){ return Number(BigInt("0x" + actWord(hex, i))); }
+
+  var GM_CARDS = [
+    { btn:"gmBtn", streak:"gmStreak", best:"gmBest", total:"gmTotal", status:"gmStatus", picker:"gmWalletPicker" }
+  ];
+  function gmComingSoon(st){
+    show(st, "info", "🔥 <b>GM streak is coming soon.</b> The contract is built and tested — the builder still has to deploy it on Base. Once it is live, one tap a day builds your streak here.");
+  }
+  async function refreshGmStats(){
+    var conn = activityConn();
+    if(!isRealAddress(gmContract()) || !conn) return;
+    try{
+      var hex = await activityRpcCall(gmContract(), encodeGetGm(conn.account));
+      var streak = actNum(hex,0), best = actNum(hex,1), total = actNum(hex,2), gmed = actNum(hex,4) !== 0;
+      $("gmStreakBig").textContent = streak;
+      GM_CARDS.forEach(function(c){
+        $(c.streak).textContent = streak + (streak === 1 ? " day" : " days");
+        $(c.best).textContent = best + (best === 1 ? " day" : " days");
+        if(c.total) $(c.total).textContent = total;
+        $(c.btn).textContent = gmed ? "✅ GM done today — come back tomorrow" : "GM 🔵 · 0.05 USDC";
+      });
+      return { streak:streak, best:best, total:total, gmedToday:gmed };
+    }catch(e){ return null; }
+  }
+  /* GM fee: 0.05 USDC on Base to the same builder fee wallet as the
+     0.1 game fee (CONFIG.GAME_FEE_WALLET). The fee builds the monthly
+     reward budget. Two wallet confirms, clearly sequenced:
+     Step 1 fee transfer, Step 2 gm(). The fee-paid state is remembered
+     per wallet + UTC day in localStorage the moment the fee tx is sent,
+     so if Step 2 fails or is rejected, a retry the same day only sends
+     gm() — the fee is never charged twice for one day's GM. */
+  function gmFeeKey(account){
+    return "buckmeGmFeePaid:" + String(account).toLowerCase() + ":" +
+      Math.floor(Date.now() / 86400000);
+  }
+  function gmFeeAlreadyPaid(account){
+    try{ return !!localStorage.getItem(gmFeeKey(account)); }catch(e){ return false; }
+  }
+  async function payGmFee(conn, st){
+    var units = parseUsdcAmount("0.05");
+    var dest = (CONFIG.GAME_FEE_WALLET || "").trim();
+    if(!units || !isRealAddress(dest)){
+      throw { message:"The GM fee is not set up correctly in this app yet. No money moved — tell the builder." };
+    }
+    try{
+      var balHex = await conn.eth.request({ method:"eth_call",
+        params:[{ to:USDC_BASE, data:encodeBalanceOf(conn.account) }, "latest"] });
+      if(BigInt(balHex || "0x0") < units)
+        throw { message:"You do not have 0.05 USDC on Base in this wallet. GM = 0.05 USDC + tiny gas. Top up USDC on Base — no money moved." };
+      var ethHex = await conn.eth.request({ method:"eth_getBalance", params:[conn.account, "latest"] });
+      if(BigInt(ethHex || "0x0") === 0n)
+        throw { message:"You need a tiny bit of ETH on Base for gas first. No money moved." };
+    }catch(e){ if(e && /USDC on Base|ETH on Base/.test(String(e.message||""))) throw e; }
+    show(st,"info","<b>Step 1 of 2:</b> confirm the <b>0.05 USDC on Base</b> GM fee in your wallet. The fee builds the monthly reward.");
+    var feeHash = await conn.eth.request({ method:"eth_sendTransaction", params:[{
+      from: conn.account, to: USDC_BASE, value: "0x0",
+      data: encodeUsdcTransferWithBuilder(dest, units, CONFIG.BUILDER_CODE)
+    }]});
+    /* Remember before waiting: even if confirmation is slow, a retry
+       today must not charge the fee a second time. */
+    try{ localStorage.setItem(gmFeeKey(conn.account), feeHash); }catch(e){}
+    show(st,"info","⏳ Fee sent, waiting for Base to confirm… do not pay again.");
+    try{
+      await gameWaitReceipt(conn.eth, feeHash);
+    }catch(e){
+      if(/failed onchain/i.test(String(e && e.message || ""))){
+        try{ localStorage.removeItem(gmFeeKey(conn.account)); }catch(e2){}
+      }
+      throw e;
+    }
+    return feeHash;
+  }
+  async function doGm(card){
+    var st = $(card.status);
+    if(gmBusy){ show(st,"info","⏳ A GM is already in progress — finish it in your wallet first."); return; }
+    if(!isRealAddress(gmContract())){ gmComingSoon(st); return; }
+    var conn = activityConn();
+    if(!conn){
+      $(card.picker).classList.remove("hidden");
+      show(st,"info","👇 Connect your wallet first — tap it below. Then tap <b>GM 🔵</b> again. GM = 0.05 USDC on Base + tiny gas; the fee builds the monthly reward. Connecting only shares your address.");
+      return;
+    }
+    gmBusy = true;
+    var feePaid = gmFeeAlreadyPaid(conn.account);
+    try{
+      show(st,"info","Checking your wallet is on Base…");
+      await ensureBase(conn.eth);
+      var before = await refreshGmStats();
+      if(!before){
+        /* Public RPC did not answer — ask the wallet directly, so an
+           already-done GM is never charged the fee by mistake. */
+        try{
+          var hex = await conn.eth.request({ method:"eth_call",
+            params:[{ to:gmContract(), data:encodeGetGm(conn.account) }, "latest"] });
+          if(typeof hex === "string" && hex.length >= 2 + 64*5)
+            before = { streak:actNum(hex,0), gmedToday:actNum(hex,4) !== 0 };
+        }catch(e){}
+      }
+      if(!before)
+        throw { message:"Could not check today's GM status, so nothing was charged. Check your connection and tap GM again." };
+      if(before.gmedToday){
+        show(st,"ok","✅ <b>You already did GM today.</b> Streak: <b>" + before.streak + " day(s)</b>. No fee charged. Come back tomorrow — new GM day at 12 UTC. Miss a day and it resets.");
+        gmBusy = false; return;
+      }
+      if(feePaid){
+        show(st,"info","✅ Today's <b>0.05 USDC GM fee is already paid</b> — no second fee. Just the GM step left.");
+      }else{
+        await payGmFee(conn, st);
+        feePaid = true;
+      }
+      show(st,"info","<b>Step 2 of 2:</b> confirm <b>GM</b> in your wallet — tiny gas only, the 0.05 USDC fee is already paid.");
+      var txHash = await conn.eth.request({ method:"eth_sendTransaction", params:[{
+        from: conn.account, to: gmContract(), value: "0x0",
+        data: appendBuilderSuffix(encodeGm(), CONFIG.BUILDER_CODE)
+      }]});
+      show(st,"info","⏳ GM sent, waiting for Base to confirm…");
+      await gameWaitReceipt(conn.eth, txHash);
+      var after = await refreshGmStats();
+      show(st,"ok","🔥 <b>GM done" + (after ? " — streak " + after.streak + " day(s)" : "") + "!</b> Come back tomorrow to keep it alive. " +
+        '<a href="https://basescan.org/tx/' + esc(txHash) + '" target="_blank" rel="noopener">View transaction ↗</a>');
+      floatPop("Chance increased 🔥", $(card.btn));
+    }catch(e){
+      if(feePaid){
+        show(st,"err","⚠️ <b>Your 0.05 USDC GM fee is paid, but the GM step did not finish:</b> " +
+          esc(plainError(e)) + " Tap <b>GM 🔵</b> again today to finish — you will <b>not</b> be charged the fee again, only the GM step retries.");
+      }else{
+        show(st,"err","❌ " + esc(plainError(e)));
+      }
+    }
+    gmBusy = false;
+  }
+  GM_CARDS.forEach(function(card){
+    $(card.btn).addEventListener("click", function(){ doGm(card); });
+    renderWalletPicker({
+      mount: $(card.picker), status: $(card.status), mode: "connect",
+      pageUrl: function(){ return location.href; },
+      useProvider: async function(eth, label, button){
+        var st = $(card.status); button.disabled = true;
+        try{
+          show(st,"info","Connecting <b>" + esc(label) + "</b>… this only shares your address, it cannot move money.");
+          var accounts = await eth.request({ method:"eth_requestAccounts" });
+          if(!accounts || !accounts[0]) throw { message:"No wallet account was selected." };
+          await ensureBase(eth);
+          gameConn = { eth:eth, account:accounts[0], label:label };
+          if(typeof setSwapConnection === "function") setSwapConnection(eth, accounts[0], label);
+          gameWalletLineRefresh();
+          $("supportWalletLine").innerHTML = "✅ Connected: <b>" + esc(shortAddress(accounts[0])) + "</b> via " + esc(label) + " on Base.";
+          $(card.picker).classList.add("hidden");
+          await refreshGmStats();
+          show(st,"ok","✅ Wallet connected on Base. Now tap <b>GM 🔵</b>.");
+        }catch(e){ show(st,"err","❌ " + esc(plainError(e))); }
+        button.disabled = false;
+      },
+      localNext: "👇 Open the live site to connect a wallet and do your daily GM.",
+      otherAction: function(){
+        show($(card.status),"info","Tap your wallet's name above (MetaMask, Coinbase Wallet, OKX…) and this page will open inside that wallet app, or use WalletConnect.");
+      }
+    });
+  });
+
+  /* Leaderboard entries are cached so connecting / disconnecting /
+     switching account re-renders instantly in the right view:
+       owner wallet connected -> full addresses, GM streak column,
+         Copy buttons (rajab checks + pays the winner himself)
+       everyone else          -> truncated addresses only, no
+         streak column, no copy button, and the full address is
+         not present anywhere in the row markup.
+     UI-level hiding only: the contract data is public on Basescan. */
+  var boardEntries = null;   /* [{player, score}] last fetched, or null */
+  var boardStreaks = {};     /* addr(lower) -> streak number | "err" */
+  var boardRenderSeq = 0;    /* drops stale streak fetches */
+  function isOwnerView(){
+    var owner = (CONFIG.OWNER_ADDRESS || "").trim().toLowerCase();
+    var conn = activityConn();
+    return isRealAddress(owner) && !!conn && !!conn.account &&
+      String(conn.account).toLowerCase() === owner;
+  }
+  function boardConnectionChanged(){
+    if(!activityReady) return; /* connect handlers can fire pre-init */
+    if(boardEntries) renderLeaderboard();
+    else refreshLeaderboard();
+  }
+  async function fetchBoardStreaks(entries, seq){
+    var addrs = entries.map(function(e){ return e.player.toLowerCase(); });
+    var results = await activityRpcBatch(gmContract(),
+      addrs.map(function(a){ return encodeGetGm(a); }));
+    if(seq !== boardRenderSeq || !isOwnerView()) return; /* stale */
+    results.forEach(function(hex, i){
+      boardStreaks[addrs[i]] = hex ? actNum(hex, 0) : "err";
+    });
+    renderLeaderboard();
+  }
+  function renderLeaderboard(){
+    var board = $("gameBoard"), st = $("gameBoardStatus");
+    if(!boardEntries) return;
+    var seq = ++boardRenderSeq;
+    if(boardEntries.length === 0){
+      board.innerHTML = "<p class=\"hint\">No scores saved yet this month. Be the first — Pay 0.1, play, save your score.</p>";
+      hide(st); return;
+    }
+    var owner = isOwnerView();
+    var gmLive = isRealAddress(gmContract());
+    var medals = ["🥇","🥈","🥉"];
+    var html = "";
+    if(owner){
+      var anyErr = boardEntries.some(function(e){
+        return boardStreaks[e.player.toLowerCase()] === "err"; });
+      html += '<div class="boardownernote">👑 <b>Owner view</b> — full addresses + GM streaks (🔥). ' +
+        (!gmLive ? "GM contract is not deployed yet — streaks will show here once it is live."
+          : anyErr ? "Some streaks could not load (🔥 ?) — tap ↻ Refresh leaderboard to try again."
+          : "Only your wallet sees this.") + '</div>';
+    }
+    boardEntries.forEach(function(e, i){
+      html += '<div class="boardrow"><span class="rank">' + (medals[i] || ("#" + (i+1))) + '</span>';
+      if(owner){
+        var s = boardStreaks[e.player.toLowerCase()];
+        var streakText = !gmLive ? "🔥 —"
+          : s === undefined ? "🔥 …"
+          : s === "err" ? "🔥 ?" : "🔥 " + s;
+        html += '<span class="addr full">' + esc(e.player) + '</span>' +
+          '<span class="bstreak" title="Daily GM streak">' + streakText + '</span>' +
+          '<span class="bsc">' + e.score + '</span>' +
+          '<button type="button" data-copyaddr="' + esc(e.player) + '">Copy</button>';
+      } else {
+        html += '<span class="addr">' + esc(shortAddress(e.player)) + '</span>' +
+          '<span class="bsc">' + e.score + '</span>';
+      }
+      html += '</div>';
+    });
+    board.innerHTML = html;
+    board.querySelectorAll("[data-copyaddr]").forEach(function(b){
+      b.addEventListener("click", async function(){
+        var okCopy = await copyText(b.getAttribute("data-copyaddr"));
+        show(st, okCopy ? "ok" : "info", okCopy
+          ? "✅ Full wallet address copied: <b>" + esc(b.getAttribute("data-copyaddr")) + "</b>"
+          : "Copy this full address: <b>" + esc(b.getAttribute("data-copyaddr")) + "</b>");
+      });
+    });
+    hide(st);
+    if(owner && gmLive && boardEntries.some(function(e){
+        return boardStreaks[e.player.toLowerCase()] === undefined; })){
+      fetchBoardStreaks(boardEntries, seq);
+    }
+  }
+  async function refreshLeaderboard(){
+    var board = $("gameBoard"), st = $("gameBoardStatus");
+    if(!isRealAddress(gameContract())){
+      boardEntries = null;
+      board.innerHTML = "<p class=\"hint\">🏆 <b>Leaderboard coming soon.</b> Once the builder deploys the game contract on Base, this month's top 20 wallets and scores will show here.</p>";
+      return;
+    }
+    try{
+      var hex = await activityRpcCall(gameContract(), encodeCurrentTop20());
+      var count = actNum(hex, 41);
+      var entries = [];
+      for(var i = 0; i < count; i++){
+        entries.push({
+          player: "0x" + actWord(hex, 1 + i).slice(24),
+          score: actNum(hex, 21 + i)
+        });
+      }
+      boardEntries = entries;
+      boardStreaks = {}; /* fresh streaks with fresh scores */
+      renderLeaderboard();
+    }catch(e){
+      boardEntries = null;
+      board.innerHTML = "<p class=\"hint\">Could not load the leaderboard right now — the public Base RPC did not answer. Nothing is wrong with your wallet or score.</p>";
+      show(st,"info","Tap <b>↻ Refresh leaderboard</b> to try again.");
+    }
+  }
+  $("gameBoardRefresh").addEventListener("click", refreshLeaderboard);
+
+  async function saveScoreOnchain(){
+    var st = $("gameStatus");
+    if(saveBusy){ show(st,"info","⏳ Saving already in progress — finish it in your wallet first."); return; }
+    if(gameLastScore == null || gameLastScore <= 0){
+      show(st,"info","Play a paid game first — your score from that play can then be saved here."); return;
+    }
+    if(gameScoreSaved){
+      show(st,"ok","✅ This score is already saved onchain. Only your highest score of the month is kept — play again to beat it."); return;
+    }
+    if(gameLastScore > 381){
+      show(st,"err","❌ Score " + gameLastScore + " is above the contract cap of 381 and cannot be saved. The game is very hard past 100 by design, so scores near the cap are checked — the winner may be asked for a play video."); return;
+    }
+    if(!isRealAddress(gameContract())){
+      show(st,"info","🏆 <b>Score saving is coming soon.</b> The game contract still has to be deployed on Base. Your score this play: <b>" + gameLastScore + "</b>."); return;
+    }
+    var conn = activityConn();
+    if(!conn){
+      $("gameWalletPicker").classList.remove("hidden");
+      show(st,"info","👇 Connect the wallet you played with first, then tap <b>Save score onchain</b> again."); return;
+    }
+    saveBusy = true;
+    try{
+      show(st,"info","Checking your wallet is on Base…");
+      await ensureBase(conn.eth);
+      show(st,"info","Confirm saving score <b>" + gameLastScore + "</b> in your wallet — small gas only. Only your highest score of the month is kept; a lower score changes nothing.");
+      var txHash = await conn.eth.request({ method:"eth_sendTransaction", params:[{
+        from: conn.account, to: gameContract(), value: "0x0",
+        data: appendBuilderSuffix(encodeSubmitScore(gameLastScore), CONFIG.BUILDER_CODE)
+      }]});
+      show(st,"info","⏳ Saving on Base, waiting to confirm…");
+      await gameWaitReceipt(conn.eth, txHash);
+      gameScoreSaved = true;
+      $("gameSaveBtn").textContent = "✅ Score " + gameLastScore + " saved";
+      show(st,"ok","🏆 <b>Score " + gameLastScore + " saved onchain!</b> Check the Top 20 board — only your highest score of the month counts. " +
+        '<a href="https://basescan.org/tx/' + esc(txHash) + '" target="_blank" rel="noopener">View transaction ↗</a>');
+      floatPop("Score saved 🏆", $("gameSaveBtn"));
+      refreshLeaderboard();
+    }catch(e){
+      show(st,"err","❌ " + esc(plainError(e)) + " Score not saved — you can tap Save again.");
+    }
+    saveBusy = false;
+  }
+  $("gameSaveBtn").addEventListener("click", saveScoreOnchain);
+
+  function activityTabChanged(name){
+    if(!activityReady) return; /* claim-link boot calls showTab before init */
+    if(name === "gm") refreshGmStats();
+    if(name === "game") refreshLeaderboard();
+  }
+  activityReady = true;
+  refreshLeaderboard();
 
   if(LOCAL_MODE) $("localHint").classList.remove("hidden");
   $("builderStatus").textContent = (CONFIG.BUILDER_CODE || "").trim()
